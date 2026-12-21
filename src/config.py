@@ -13,6 +13,10 @@ FIGURES_DIR = ROOT / "reports" / "figures"
 
 DB_PATH = INTERIM_DIR / "olist.duckdb"
 REVIEWS_CLEAN_PATH = INTERIM_DIR / "reviews_clean.parquet"
+BASELINE_PREDICTIONS_PATH = PROCESSED_DIR / "baseline_predictions.parquet"
+BASELINE_CV_PATH = PROCESSED_DIR / "baseline_cv.csv"
+
+SEED = 42
 
 # Nombre de la tabla en DuckDB -> archivo CSV de Olist en data/raw/
 OLIST_FILES = {

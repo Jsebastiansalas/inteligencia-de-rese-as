@@ -26,6 +26,22 @@ de los que llegan a tiempo.**
 Son asociaciones, no efectos causales. El detalle está en
 [01_eda.ipynb](notebooks/01_eda.ipynb).
 
+### Línea base de sentimiento
+
+Un modelo clásico (TF-IDF + regresión logística) que predice el sentimiento a partir del texto,
+con las estrellas como etiqueta. Es la referencia que el LLM tendrá que superar.
+
+| Clase | Precisión | Recall | F1 |
+|---|---|---|---|
+| Negativo | 0,79 | 0,83 | 0,81 |
+| Neutro | 0,26 | 0,45 | 0,33 |
+| Positivo | 0,96 | 0,85 | 0,90 |
+| **Promedio macro** | 0,67 | 0,71 | **0,68** |
+
+Medido en 8.428 reseñas de prueba. Predecir siempre "positivo" da un F1 macro de 0,26. Parte del
+error viene de la etiqueta: hay reseñas de 1 estrella que dicen "ótimo". El detalle está en
+[02_baseline.ipynb](notebooks/02_baseline.ipynb).
+
 ## Datos
 
 [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
@@ -47,7 +63,10 @@ uv run python -m src.data.load
 # 4. Limpiar las reseñas
 uv run python -m src.data.clean
 
-# 5. Correr los tests
+# 5. Entrenar y evaluar la línea base
+uv run python -m src.classify.baseline
+
+# 6. Correr los tests
 uv run pytest
 ```
 

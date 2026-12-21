@@ -2466,6 +2466,8 @@ dependencies = [
     { name = "plotly" },
     { name = "pyarrow" },
     { name = "python-dotenv" },
+    { name = "scikit-learn", version = "1.9.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scikit-learn", version = "1.10.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [package.optional-dependencies]
@@ -2479,8 +2481,6 @@ llm = [
 ]
 nlp = [
     { name = "bertopic" },
-    { name = "scikit-learn", version = "1.9.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "scikit-learn", version = "1.10.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "sentence-transformers" },
 ]
 
@@ -2502,7 +2502,7 @@ requires-dist = [
     { name = "pyarrow", specifier = ">=17.0" },
     { name = "pydantic", marker = "extra == 'llm'", specifier = ">=2.9" },
     { name = "python-dotenv", specifier = ">=1.0" },
-    { name = "scikit-learn", marker = "extra == 'nlp'", specifier = ">=1.5" },
+    { name = "scikit-learn", specifier = ">=1.5" },
     { name = "sentence-transformers", marker = "extra == 'nlp'", specifier = ">=3.0" },
     { name = "statsmodels", marker = "extra == 'app'", specifier = ">=0.14" },
     { name = "streamlit", marker = "extra == 'app'", specifier = ">=1.40" },
