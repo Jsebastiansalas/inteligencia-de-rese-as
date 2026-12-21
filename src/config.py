@@ -18,6 +18,9 @@ BASELINE_CV_PATH = PROCESSED_DIR / "baseline_cv.csv"
 TOPICS_PATH = PROCESSED_DIR / "complaint_topics.parquet"
 TOPIC_SUMMARY_PATH = PROCESSED_DIR / "topic_summary.csv"
 TOPIC_MAPPING_PATH = LABELED_DIR / "topic_mapping.csv"
+GOLD_SAMPLE_PATH = LABELED_DIR / "gold_sample.csv"
+GOLD_LABELS_PATH = LABELED_DIR / "gold_labels.csv"
+LLM_DIR = PROCESSED_DIR / "llm"
 
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 SEED = 42

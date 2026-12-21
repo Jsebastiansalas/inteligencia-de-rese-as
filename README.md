@@ -83,8 +83,16 @@ uv run python -m src.classify.baseline
 # 6. Descubrir los temas de las quejas (descarga un modelo de unos 500 MB la primera vez)
 uv run --extra nlp python -m src.classify.topics
 
-# 7. Correr los tests
-uv run pytest
+# 7. Etiquetar a mano las reseñas de prueba (abre una página en el navegador)
+uv run --extra app streamlit run tools/labeling.py
+
+# 8. Clasificar con Gemini (necesita GEMINI_API_KEY en .env) y comparar con tus etiquetas
+uv run --extra llm python -m src.classify.llm_classifier --data gold --model flash-lite
+uv run --extra llm python -m src.classify.llm_classifier --data gold --model flash
+uv run --extra llm python -m src.evaluate.compare
+
+# 9. Correr los tests
+uv run --all-extras pytest
 ```
 
 ## Estructura
@@ -94,6 +102,7 @@ data/        raw (CSV originales), interim, processed, labeled (etiquetas manual
 notebooks/   análisis paso a paso (01_eda, 02_baseline, ...)
 src/         código reutilizable: carga, clasificación, evaluación, insights
 app/         dashboard en Streamlit
+tools/       herramienta para etiquetar reseñas a mano
 reports/     gráficos para este README
 tests/       pruebas automáticas
 ```

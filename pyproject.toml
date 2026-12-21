@@ -22,7 +22,7 @@ nlp = [
     "bertopic>=0.16",
 ]
 llm = [
-    "anthropic>=0.40",
+    "google-genai>=3.12.0",
     "pydantic>=2.9",
 ]
 app = [

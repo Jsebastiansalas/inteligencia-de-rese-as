@@ -54,7 +54,9 @@ Tablas clave: `orders`, `order_reviews`, `order_items`, `products`, `sellers`, `
   ```json
   {"sentimiento": "negativo", "temas": ["entrega", "empaque"], "severidad": 4, "resumen_es": "Llegó 10 días tarde y la caja venía rota"}
   ```
-- Modelo: un LLM pequeño y barato (por ejemplo Claude Haiku) usando la **Batch API** para procesar todo el dataset a bajo costo. Otra opción gratuita: un modelo abierto local con Ollama.
+- Modelo: **Gemini** (Flash-Lite y Flash) en su nivel gratuito, con unas 20 reseñas por petición. Se comparan ambos con la línea base en calidad, costo y velocidad.
+- Antes de enviar los textos se ocultan teléfonos, correos y números largos: Google puede usar lo enviado en el nivel gratuito para mejorar sus productos.
+- El código permite cambiar de proveedor desde la configuración.
 - **Evaluación rigurosa (esto te diferencia):**
   - Etiquetar tú a mano unas **300 reseñas** como conjunto de prueba.
   - Medir precisión, recall y F1 por tema, comparar con la línea base y mostrar la matriz de confusión.
@@ -89,7 +91,7 @@ Tablas clave: `orders`, `order_reviews`, `order_items`, `products`, `sellers`, `
 review-intelligence/
 ├── README.md                  # Informe ejecutivo + link al dashboard + capturas
 ├── pyproject.toml             # Dependencias
-├── .env.example               # ANTHROPIC_API_KEY= (nunca subir el .env real)
+├── .env.example               # GEMINI_API_KEY= (nunca subir el .env real)
 ├── .gitignore                 # data/, .env, caché
 │
 ├── data/
@@ -115,7 +117,7 @@ review-intelligence/
 │   ├── classify/
 │   │   ├── baseline.py        # TF-IDF + LogReg
 │   │   ├── prompts.py         # Prompt y esquema JSON
-│   │   └── llm_classifier.py  # Batch + caché + reintentos
+│   │   └── llm_classifier.py  # Lotes + caché + reintentos
 │   ├── evaluate/
 │   │   └── metrics.py
 │   └── insights/
@@ -149,7 +151,7 @@ review-intelligence/
 | NLP clásico | **scikit-learn** | Línea base TF-IDF + LogReg |
 | Embeddings | **sentence-transformers** | Representación multilingüe |
 | Temas | **BERTopic** | Descubrir temas sin etiquetas |
-| LLM | **API de Claude** (Haiku + Batch API) o **Ollama** | Clasificación estructurada |
+| LLM | **API de Gemini** (Flash-Lite y Flash) | Clasificación estructurada |
 | Validación | **pydantic** | Validar el JSON que devuelve el LLM |
 | Estadística | **statsmodels** | Regresión de impacto de los retrasos |
 | Visualización | **Plotly** | Gráficos interactivos |
