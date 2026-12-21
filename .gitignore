@@ -1,0 +1,25 @@
+# Datos (los CSV de Olist no se suben; las etiquetas manuales sí)
+data/raw/*
+data/interim/*
+data/processed/*
+!data/**/.gitkeep
+*.duckdb
+*.duckdb.wal
+
+# Secretos
+.env
+
+# Caché del LLM
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Sistema
+.DS_Store
+Thumbs.db

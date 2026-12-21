@@ -1,0 +1,27 @@
+"""Rutas y parámetros centrales del proyecto."""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+DATA_DIR = ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+INTERIM_DIR = DATA_DIR / "interim"
+PROCESSED_DIR = DATA_DIR / "processed"
+LABELED_DIR = DATA_DIR / "labeled"
+FIGURES_DIR = ROOT / "reports" / "figures"
+
+DB_PATH = INTERIM_DIR / "olist.duckdb"
+REVIEWS_CLEAN_PATH = INTERIM_DIR / "reviews_clean.parquet"
+
+# Nombre de la tabla en DuckDB -> archivo CSV de Olist en data/raw/
+OLIST_FILES = {
+    "customers": "olist_customers_dataset.csv",
+    "orders": "olist_orders_dataset.csv",
+    "order_items": "olist_order_items_dataset.csv",
+    "order_payments": "olist_order_payments_dataset.csv",
+    "order_reviews": "olist_order_reviews_dataset.csv",
+    "products": "olist_products_dataset.csv",
+    "sellers": "olist_sellers_dataset.csv",
+    "category_translation": "product_category_name_translation.csv",
+}
