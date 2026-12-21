@@ -42,6 +42,20 @@ Medido en 8.428 reseñas de prueba. Predecir siempre "positivo" da un F1 macro d
 error viene de la etiqueta: hay reseñas de 1 estrella que dicen "ótimo". El detalle está en
 [02_baseline.ipynb](notebooks/02_baseline.ipynb).
 
+### Temas de las quejas
+
+BERTopic agrupó 14.445 reseñas de 1 a 3 estrellas en 49 grupos, resumidos a mano en 7 categorías.
+
+![Categorías de quejas y porcentaje de pedidos que no llegaron a tiempo](reports/figures/03_categorias.png)
+
+- Los grupos se formaron solo con el texto y aun así coinciden con los datos de entrega: el 70 % de
+  "no recibido" son pedidos que no llegaron a tiempo, frente a cerca del 6 % en "defectuoso".
+- 617 reseñas de "no recibido" son de pedidos que **el sistema da por entregados**.
+- Los conteos son orientativos: más de la mitad de las quejas quedó sin una categoría clara. El LLM
+  clasificará cada reseña por separado.
+
+El detalle está en [03_topic_discovery.ipynb](notebooks/03_topic_discovery.ipynb).
+
 ## Datos
 
 [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
@@ -66,7 +80,10 @@ uv run python -m src.data.clean
 # 5. Entrenar y evaluar la línea base
 uv run python -m src.classify.baseline
 
-# 6. Correr los tests
+# 6. Descubrir los temas de las quejas (descarga un modelo de unos 500 MB la primera vez)
+uv run --extra nlp python -m src.classify.topics
+
+# 7. Correr los tests
 uv run pytest
 ```
 

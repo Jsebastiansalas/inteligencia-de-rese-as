@@ -15,7 +15,11 @@ DB_PATH = INTERIM_DIR / "olist.duckdb"
 REVIEWS_CLEAN_PATH = INTERIM_DIR / "reviews_clean.parquet"
 BASELINE_PREDICTIONS_PATH = PROCESSED_DIR / "baseline_predictions.parquet"
 BASELINE_CV_PATH = PROCESSED_DIR / "baseline_cv.csv"
+TOPICS_PATH = PROCESSED_DIR / "complaint_topics.parquet"
+TOPIC_SUMMARY_PATH = PROCESSED_DIR / "topic_summary.csv"
+TOPIC_MAPPING_PATH = LABELED_DIR / "topic_mapping.csv"
 
+EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 SEED = 42
 
 # Nombre de la tabla en DuckDB -> archivo CSV de Olist en data/raw/

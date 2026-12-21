@@ -1,0 +1,50 @@
+topic,palabras,categoria
+0,"recebi produto, nao recebi, ainda, ainda nao, produto ainda, recebi, nao, produto nao",no_recibido
+1,"loja, nao, site, lojas, cliente, contato, nunca, loja nao",atencion
+2,"entrega, nao, produto, recebi, nao recebi, agora, ainda, chegou",mixto
+3,"correios, correio, casa, retirar, frete, ir, buscar, paguei frete",mixto
+4,"dois, produtos, dois produtos, comprei dois, apenas, comprei, itens, duas",incompleto
+5,"dia, prazo, entrega, 2018, 04, prazo entrega, 03, hoje",no_recibido
+6,"pelicula, celular, capa, tela, cabo, bateria, aparelho, veio",mixto
+7,"diferente, errado, propaganda, produto errado, produto, outro, anuncio, propaganda enganosa",equivocado
+8,"cancelamento, cancelei, cancelar, compra, cancelado, pedido, solicitei, cancelada",atencion
+9,"dinheiro, volta, dinheiro volta, quero, quero dinheiro, devolver, reembolso, nao recebi",atencion
+10,"bom, tudo, recomendo, gostei, otimo, bom bom, tudo certo, ok",sin_queja
+11,"cor, veio cor, cor errada, azul, errada, veio, preta, rosa",equivocado
+12,"prazo, entrega, demora, prazo entrega, atraso, demora entrega, muita demora, longo",demora
+13,"caixa, embalagem, veio, quebrado, produto veio, produto chegou, produto, danificado",defectuoso
+14,"bom, antes, gostei, prazo, gostei produto, antes prazo, produto bom, produto chegou",sin_queja
+15,"unidades, unidade, duas unidades, duas, apenas, comprei, recebi apenas, comprei unidades",incompleto
+16,"dias, mes, quase, 30, dias uteis, uteis, quase mes, prazo",demora
+17,"relogio, relogios, comprei relogio, relogio nao, relogio veio, casio, caixa, comprei",mixto
+18,"recebi nao, nao recebi, recebi ainda, ainda nao, recebi, ainda, avaliar, nao posso",no_recibido
+19,"pedido, recebi pedido, pedido nao, ainda, encomenda, nao recebi, ainda nao, nao",no_recibido
+20,"foto, diferente, diferente foto, imagem, produto, foto produto, fotos, produto foto",equivocado
+21,"pessimo, ruim, demorou, pouco, pessima, atendimento, horrivel, chegar",mixto
+22,"qualidade, qualidade produto, pessima qualidade, pessima, baixa, baixa qualidade, produto pessima, ruim",calidad
+23,"aguardando, estou, esperando, ainda, estou aguardando, estou esperando, ainda estou, ainda nao",no_recibido
+24,"tecido, material, plastico, capa, fragil, fino, lencol, qualidade",calidad
+25,"bom produto, bom, produto bom, qualidade, preco, custo, recomendo, produto",sin_queja
+26,"nao recebi, recebi produto, produto nao, recebi, nao, recebi mercadoria, produto, recebi nao",no_recibido
+27,"cadeira, cadeiras, duas, montar, comprei, assento, veio, apenas",mixto
+28,"defeito, defeito produto, produto defeito, produto veio, errado, errado produto, veio defeito, nao funciona",defectuoso
+29,"bom, bom bom, otimo, ruim, otima, legal, nota 10, media",sin_queja
+30,"recomendo nao, recomendo, zero, nao recomendo, nao, nao veio, nada, entrega nao",mixto
+31,"cortina, duas, comprei duas, comprei, varao, veio, partes, bonita",mixto
+32,"mochila, bolsa, veio, capa, tapete, recebi, pequena, recebi capa",mixto
+33,"produto ainda, ainda nao, ainda, nao entregue, entregue produto, chegou produto, nao chegou, entregue",no_recibido
+34,"luminarias, luminaria, comprei, duas, luz, recebi, apenas, tres",mixto
+35,"nao gostei, gostei, gostei produto, qualidade, preco, qualidade produto, gostei qualidade, inferior",calidad
+36,"cartucho, hp, impressora, original, cartuchos, toner, preto, impressao",mixto
+37,"demorou, demora, produto demorou, demorou chegar, entrega, chegar, longo, tempo",demora
+38,"kit, kits, dois kits, capsulas, cada, dois, apenas, comprei",incompleto
+39,"aguardando, aguardando produto, produto estou, estou aguardando, estou, ainda estou, aguardo, esperando produto",no_recibido
+40,"nao entregue, produto nao, entregue, entregue nao, nao entregou, entregou produto, entregou, nao",no_recibido
+41,"nao gostei, gostei, gostei nao, relogio, esperava, nao esperava, achei, nao",mixto
+42,"cartao, credito, cartao credito, estorno, fatura, compra, valor, credito nao",atencion
+43,"chegou produto, produto nao, nao chegou, nao entregue, chegou, entregue produto, entregue, produto",no_recibido
+44,"demorou, demorando, demora, entregar, demorou chegar, demorado, longo, demais",demora
+45,"recebi produto, produto nao, nao recebi, recebi, produto, nao, produto simplesmente, hj nao",no_recibido
+46,"bom bom, bom, gostei bom, gostei, amei, bom recomendo, sim, recomendo",sin_queja
+47,"fiscal, nota fiscal, nota, fiscal produto, recebi nota, veio nota, fiscal nao, nao veio",otro
+48,"rapida, entrega rapida, rapido, entrega, poderia, rapidez, eficiente, alto",mixto
