@@ -44,7 +44,10 @@ class LLMClient(Protocol):
 
 
 class GeminiClient:
-    def __init__(self, spec: ModelSpec, api_key: str | None = None, base_url: str | None = None):
+    def __init__(
+        self, spec: ModelSpec, api_key: str | None = None, base_url: str | None = None,
+        timeout: float = 60,
+    ):
         from google import genai  # importación lenta
 
         load_dotenv(ROOT / ".env")
@@ -55,6 +58,7 @@ class GeminiClient:
                 "https://aistudio.google.com"
             )
         self.spec = spec
+        self.timeout = timeout
         # Un solo intento por llamada: los reintentos los hace el clasificador, que avisa en
         # pantalla. Los del SDK son silenciosos y también gastan cuota.
         options = {"retry_options": {"attempts": 1}}
@@ -75,7 +79,7 @@ class GeminiClient:
                 },
                 generation_config={"thinking_level": self.spec.thinking},
                 store=False,  # no guardar la conversación en los servidores
-                timeout=60,
+                timeout=self.timeout,
             )
         except Exception as error:
             status = getattr(error, "status_code", None)

@@ -15,8 +15,10 @@ from src.data.privacy import mask_personal_data
 # Más quejas que en la realidad, para tener ejemplos suficientes de cada problema.
 # La columna `weight` permite volver a las proporciones reales.
 SAMPLE_SIZES = {"negativo": 150, "neutro": 75, "positivo": 75}
-# Las primeras sirvieron para probar y aclarar la guía: no cuentan en la evaluación final.
-CALIBRATION_SIZE = 51
+# Las primeras sirvieron para aclarar la guía y practicar con ella: no cuentan en la evaluación
+# final. El corte se fijó sin haber comparado las reseñas 52 a 80 con ningún modelo.
+CALIBRATION_SIZE = 80
+EVALUATION_GOAL = 100  # etiquetas de evaluación con las que se mide la precisión
 LABEL_COLUMNS = ["review_id", "sentiment", "topics", "unsure"]
 
 

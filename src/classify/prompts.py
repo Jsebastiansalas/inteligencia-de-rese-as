@@ -6,12 +6,11 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from src.classify.taxonomy import SENTIMENT_RULES, TAXONOMY, TOPIC_RULES
-from src.evaluate.metrics import SENTIMENTS
 
 
 class ReviewLabel(BaseModel):
     id: int
-    sentiment: Literal[tuple(SENTIMENTS)]
+    sentiment: Literal[tuple(SENTIMENT_RULES)]
     topics: list[Literal[tuple(TAXONOMY)]]
     severity: int = Field(ge=0, le=3)
     summary_es: str

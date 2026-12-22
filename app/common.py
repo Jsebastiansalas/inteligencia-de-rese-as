@@ -6,10 +6,11 @@ import streamlit as st
 
 from src.config import APP_DATA_DIR
 
-BLUE, ORANGE, GRAY = "#257de0", "#f47230", "#b8b8b8"
+BLUE, ORANGE, AQUA, GRAY = "#257de0", "#f47230", "#00b894", "#b8b8b8"
 INK, INK_SOFT = "#191919", "#666666"
 ON_TIME = "A tiempo"
 LATE = ["1-7 días tarde", "Más de 7 días tarde"]
+SEVERITY = {0: "Sin problema", 1: "Leve", 2: "Media", 3: "Grave"}
 DELIVERY_ORDER = [ON_TIME, *LATE, "Sin entrega registrada"]
 
 
@@ -48,8 +49,10 @@ def show(fig: go.Figure) -> None:
     st.plotly_chart(fig, theme=None, config={"displayModeBar": False})
 
 
-def bars(rate: pd.DataFrame, height: int, horizontal: bool = False) -> go.Figure:
-    """Barras con el porcentaje de malas reseñas y el número de reseñas al pasar el ratón."""
+def bars(
+    rate: pd.DataFrame, height: int, horizontal: bool = False, what: str = "de malas reseñas"
+) -> go.Figure:
+    """Barras con el porcentaje (`tasa`) y el número de reseñas al pasar el ratón."""
     labels = [percent(v, 0) for v in rate["tasa"]]
     counts = [number(v) for v in rate["reseñas"]]
     x, y = (rate["tasa"], rate.index) if horizontal else (rate.index, rate["tasa"])
@@ -57,7 +60,7 @@ def bars(rate: pd.DataFrame, height: int, horizontal: bool = False) -> go.Figure
     fig = go.Figure(go.Bar(
         x=x, y=y, orientation="h" if horizontal else "v", marker={"color": BLUE, "cornerradius": 4},
         text=labels, textposition="outside", cliponaxis=False, customdata=counts,
-        hovertemplate=f"<b>{name}</b><br>%{{text}} de malas reseñas<br>"
+        hovertemplate=f"<b>{name}</b><br>%{{text}} {what}<br>"
         "%{customdata} reseñas<extra></extra>",
     ))
     style(fig, height, bargap=0.35)

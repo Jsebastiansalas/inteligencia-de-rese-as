@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.classify.taxonomy import SENTIMENT_RULES, TAXONOMY, TOPIC_RULES
 from src.config import GOLD_LABELS_ROUND1_PATH, GOLD_SAMPLE_PATH
-from src.evaluate.labels import load_labels, save_label
+from src.evaluate.labels import EVALUATION_GOAL, load_labels, save_label
 from src.evaluate.metrics import SENTIMENTS
 
 st.set_page_config(page_title="Etiquetar reseñas", page_icon="🏷️")
@@ -47,9 +47,13 @@ with st.sidebar:
     st.markdown("**Problemas**")
     st.markdown("\n".join(f"- **{name}**: {text}" for name, text in TAXONOMY.values()))
 
-st.progress(done.mean(), text=f"{done.sum()} de {len(sample)} etiquetadas")
-if done.all():
-    st.success("¡Terminaste! Todavía puedes revisar y corregir.")
+evaluated = int((done & (sample["phase"] == "evaluacion")).sum())
+st.progress(
+    min(evaluated / EVALUATION_GOAL, 1.0),
+    text=f"{evaluated} de {EVALUATION_GOAL} de la evaluación final",
+)
+if evaluated >= EVALUATION_GOAL:
+    st.success("¡Meta cumplida! Puedes revisar y corregir, o seguir etiquetando.")
 
 pos = st.session_state.pos
 row = sample.loc[pos]

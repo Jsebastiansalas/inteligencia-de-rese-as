@@ -4,7 +4,7 @@ import pytest
 
 from src.insights.alerts import detect_spikes, weekly_rate
 from src.insights.impact import ON_TIME, delay_effects, scenario, within_seller
-from src.insights.problems import explode_topics, rank_problems
+from src.insights.problems import random_sample, rank_problems, rate_over_time
 from src.insights.sellers import rank_groups
 
 LATE = "Más de 7 días tarde"
@@ -87,13 +87,34 @@ def test_weekly_rate_keeps_empty_weeks():
     assert out["tasa"].isna().tolist() == [False, True, False]
 
 
-def test_rank_problems_counts_each_topic_and_weights_severity():
-    reviews = pd.DataFrame({
+def test_rank_problems_weights_severity():
+    complaints = pd.DataFrame({
         "topics": [["demora", "atencion"], ["demora"], ["no_recibido"], []],
         "severity": [1, 1, 3, 0],
-        "review_creation_date": pd.to_datetime(["2018-01-01", "2018-05-01", "2018-05-02", "2018-01-02"]),
+        "entrega": ["A tiempo", LATE, LATE, "A tiempo"],
     })
-    ranking = rank_problems(reviews)
+    ranking = rank_problems(complaints)
     assert ranking.loc["demora", "quejas"] == 2 and ranking.loc["demora", "cuota"] == 0.5
+    assert ranking.loc["demora", "no_a_tiempo"] == 0.5
     assert ranking.index[0] == "no_recibido"  # menos quejas, pero más graves
-    assert len(explode_topics(reviews)) == 4
+
+
+def test_random_sample_drops_test_reviews_labeled_separately():
+    complaints = pd.DataFrame({"review_id": list("abcdefgh")})
+    labels = pd.DataFrame(
+        {"review_id": ["a", "b", "c", "d", "g"], "topics": [[]] * 5, "severity": 0, "summary_es": ""}
+    )
+    sample = random_sample(complaints, labels, gold_ids={"b", "g"})
+    assert sample["review_id"].tolist() == ["a", "b", "c", "d"]
+    assert (sample["peso"] == 2).all()  # 4 de 8
+
+
+def test_rate_over_time_is_not_moved_by_other_problems():
+    weeks = pd.to_datetime(["2018-01-01"] * 4 + ["2018-04-02"] * 2)
+    complaints = pd.DataFrame({
+        "semana": weeks, "peso": 2.0,
+        "topics": [["calidad"], ["demora"], ["demora"], ["demora"], ["calidad"], []],
+    })
+    reviews = pd.Series([100, 100], index=pd.to_datetime(["2018-01-01", "2018-04-02"]))
+    assert rate_over_time(complaints, reviews, "calidad")["tasa"].tolist() == [2, 2]
+    assert rate_over_time(complaints, reviews, "demora")["tasa"].tolist() == [6, 0]

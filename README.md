@@ -1,84 +1,107 @@
-# Inteligencia de reseñas de clientes con NLP y LLMs
+# Inteligencia de reseñas: qué arreglar primero en un e-commerce
 
-> 🚧 Proyecto en construcción. El plan completo está en [PLAN.md](PLAN.md).
+Un e-commerce recibe decenas de miles de reseñas y nadie las lee de forma sistemática. Este proyecto
+las convierte en prioridades: **qué falla, cuánto pesa y por dónde empezar**.
 
-## Problema
+> **Los retrasos de más de 7 días son solo el 2,9 % de los pedidos entregados, pero evitarlos bajaría las
+> malas reseñas del 12,7 % al 10,8 %.**
 
-Un e-commerce recibe decenas de miles de reseñas y nadie las lee de forma sistemática.
-Operaciones no sabe **qué problema arreglar primero** ni **cuánto le cuesta** cada uno.
+![Página de resumen del dashboard](reports/figures/06_dashboard_resumen.png)
 
-Este proyecto clasifica cada reseña por tema y sentimiento con un LLM, detecta tendencias
-y conecta las quejas con datos operativos (retrasos, vendedores, categorías) para
-**priorizar acciones con impacto medible**.
+*Datos: unas 98.000 reseñas reales de Olist, un marketplace brasileño (2016–2018). Mala reseña = 1 o 2
+estrellas.*
 
-## Primeros resultados
+## Qué debería hacer la empresa
 
-**El 79 % de las reseñas de pedidos que llegan más de 7 días tarde son negativas, frente al 9 %
-de los que llegan a tiempo.**
-
-![Porcentaje de reseñas negativas según los días de retraso](reports/figures/01_retraso_vs_negativas.png)
-
-- Los pedidos tardíos son el 6,5 % de las reseñas, pero el 28 % de las negativas.
-- Tres de cada cuatro reseñas de pedidos tardíos se escriben **antes** de recibir el paquete.
-- El 57 % de las reseñas negativas son de pedidos que llegaron a tiempo. Descubrir qué falló ahí
-  es el objetivo del análisis de texto.
-
-Son asociaciones, no efectos causales. El detalle está en
-[01_eda.ipynb](notebooks/01_eda.ipynb).
-
-### Línea base de sentimiento
-
-Un modelo clásico (TF-IDF + regresión logística) que predice el sentimiento a partir del texto,
-con las estrellas como etiqueta. Es la referencia que el LLM tendrá que superar.
-
-| Clase | Precisión | Recall | F1 |
-|---|---|---|---|
-| Negativo | 0,79 | 0,83 | 0,81 |
-| Neutro | 0,26 | 0,45 | 0,33 |
-| Positivo | 0,96 | 0,85 | 0,90 |
-| **Promedio macro** | 0,67 | 0,71 | **0,68** |
-
-Medido en 8.428 reseñas de prueba. Predecir siempre "positivo" da un F1 macro de 0,26. Parte del
-error viene de la etiqueta: hay reseñas de 1 estrella que dicen "ótimo". El detalle está en
-[02_baseline.ipynb](notebooks/02_baseline.ipynb).
-
-### Temas de las quejas
-
-BERTopic agrupó 14.445 reseñas de 1 a 3 estrellas en 49 grupos, resumidos a mano en 7 categorías.
-
-![Categorías de quejas y porcentaje de pedidos que no llegaron a tiempo](reports/figures/03_categorias.png)
-
-- Los grupos se formaron solo con el texto y aun así coinciden con los datos de entrega: el 70 % de
-  "no recibido" son pedidos que no llegaron a tiempo, frente a cerca del 6 % en "defectuoso".
-- 617 reseñas de "no recibido" son de pedidos que **el sistema da por entregados**.
-- Los conteos son orientativos: más de la mitad de las quejas quedó sin una categoría clara. El LLM
-  clasificará cada reseña por separado.
-
-El detalle está en [03_topic_discovery.ipynb](notebooks/03_topic_discovery.ipynb).
-
-### Qué debería hacer la empresa
+1. **Evitar los retrasos largos.** Un pedido que llega más de 7 días tarde tiene unos **68 puntos
+   porcentuales** más de probabilidad de recibir una mala reseña que uno parecido que llega a tiempo.
+2. **Revisar a 51 vendedores, no a los 3.078.** Reciben el 13 % de las reseñas, pero el 20 % de las malas.
+3. **Vigilar cada semana.** Una alerta simple habría señalado las crisis de diciembre de 2017 y marzo
+   de 2018.
 
 ![Puntos porcentuales más de malas reseñas según la demora](reports/figures/05_efecto_demora.png)
 
-- Un pedido con **más de 7 días de retraso** tiene unos **68 puntos porcentuales** más de probabilidad de
-  recibir una mala reseña que uno parecido que llegó a tiempo. Al comparar solo pedidos del mismo
-  vendedor, el resultado casi no cambia.
-- Son el 2,9 % de los pedidos entregados. Si hubieran llegado a tiempo, las malas reseñas bajarían
-  del **12,7 % al 10,8 %**.
-- **51 de 3.078 vendedores** reciben el 13 % de las reseñas, pero el 20 % de las malas.
-- Una **alerta semanal** simple habría señalado las crisis de diciembre de 2017 y marzo de 2018.
+El efecto casi no cambia al comparar solo pedidos del mismo vendedor. Aun así, son estimaciones con datos
+observados, no un experimento.
 
-Son estimaciones con datos observados, no un experimento. El detalle está en
-[05_business_insights.ipynb](notebooks/05_business_insights.ipynb).
+## De qué se quejan los clientes
+
+Gemini lee cada queja y devuelve sus problemas, la gravedad y un resumen en español.
+
+![Problemas de las quejas y pedidos que no llegaron a tiempo](reports/figures/05_problemas.png)
+
+- **"No recibido" es el problema prioritario**: el 24 % de las quejas. Bajó a la mitad desde principios de
+  2018, mientras que "producto equivocado" no mejora.
+- **Lo que escriben los clientes coincide con los datos de entrega:** el 80 % de los "no recibido" son
+  pedidos que no llegaron a tiempo, frente al 5 % de los "producto equivocado".
+
+⚠️ **Resultado preliminar.** Sale de una muestra al azar de 3.252 de las 14.445 quejas, y falta medir con
+etiquetas manuales cuánto acierta el modelo.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    A[Pedidos y reseñas<br/>DuckDB] --> B[Limpieza y<br/>datos personales]
+    B --> C[Línea base<br/>TF-IDF + regresión logística]
+    B --> D[Descubrir temas<br/>BERTopic]
+    D --> E[Categorías<br/>de negocio]
+    E --> F[Clasificar quejas<br/>Gemini]
+    B --> F
+    F --> G[Impacto, vendedores<br/>y alertas]
+    B --> G
+    G --> H[Dashboard<br/>Streamlit]
+```
+
+| Paso | Qué se hizo | Detalle |
+|---|---|---|
+| Exploración | El 79 % de las reseñas de pedidos con más de 7 días de retraso son malas, frente al 9 % de los que llegan a tiempo | [01_eda](notebooks/01_eda.ipynb) |
+| Línea base | F1 macro de **0,68** en 8.428 reseñas de prueba; predecir siempre "positivo" da 0,26 | [02_baseline](notebooks/02_baseline.ipynb) |
+| Temas | 49 grupos de quejas, resumidos en 7 categorías; de ellas sale la lista de problemas que usa el LLM | [03_topic_discovery](notebooks/03_topic_discovery.ipynb) |
+| LLM | Respuestas con formato validado, resultados guardados para no pagar dos veces y prompt con las mismas reglas que el etiquetado manual | [src/classify](src/classify) |
+| Negocio | Regresión con controles de categoría, estado, mes, precio y flete | [05_business_insights](notebooks/05_business_insights.ipynb) |
+
+**Costo del LLM:** unos 0,18 USD por cada 1.000 reseñas con `gemini-3.5-flash-lite`, a precios de diciembre
+de 2026. Las 14.445 quejas costarían unos 2,60 USD.
+
+## El dashboard
+
+Siete páginas: resumen con simulador de escenarios, problemas, explorador de reseñas, entregas, vendedores,
+alertas y una **demo en vivo** que clasifica la reseña que escribas.
+
+![Demo que clasifica una reseña al momento](reports/figures/06_dashboard_demo.png)
+
+**Privacidad.** Los correos y números largos se ocultan antes de enviar un texto a Gemini. El dashboard usa
+datos agregados y 268 reseñas elegidas con un filtro que descarta posibles nombres, contactos y direcciones,
+y revisadas después una por una.
+
+## Limitaciones y próximos pasos
+
+- **Falta la precisión del LLM.** El conjunto de prueba ya está preparado; falta completar 100 etiquetas a
+  mano para compararlo con la línea base.
+- **Falta clasificar el resto de las quejas.** Los porcentajes por problema pueden cambiar un poco.
+- **No prueba causa y efecto.** Los pedidos se compararon con otros parecidos, pero puede haber diferencias
+  que los datos no muestran.
+- **Las reseñas no representan a todos los clientes:** muchos solo ponen estrellas, sin escribir.
 
 ## Datos
 
 [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-(unos 100 mil pedidos, 2016–2018). Licencia CC BY-NC-SA 4.0.
+(unos 100 mil pedidos, 2016–2018). Licencia CC BY-NC-SA 4.0, también para los datos derivados de `app/data`.
 
 ## Cómo ejecutarlo
 
-Requisitos: [uv](https://docs.astral.sh/uv/) (instala Python automáticamente).
+Requisito: [uv](https://docs.astral.sh/uv/) (instala Python automáticamente).
+
+Para ver solo el dashboard no hace falta descargar los datos:
+
+```powershell
+uv run --extra app --extra llm streamlit run app/dashboard.py
+```
+
+La demo en vivo necesita además una clave gratuita de Gemini en `.env` (ver `.env.example`).
+
+Para repetir todo el análisis:
 
 ```powershell
 # 1. Instalar dependencias
@@ -106,9 +129,10 @@ uv run --extra llm python -m src.classify.llm_classifier --data gold --model fla
 uv run --extra llm python -m src.classify.llm_classifier --data gold --model flash
 uv run --extra llm python -m src.evaluate.compare
 
-# 9. Preparar los datos del dashboard y abrirlo
-uv run --extra app python -m src.insights.export
-uv run --extra app streamlit run app/dashboard.py
+# 9. Clasificar las quejas, preparar los datos del dashboard y abrirlo
+uv run --extra llm python -m src.classify.llm_classifier --data complaints
+uv run --all-extras python -m src.insights.export
+uv run --extra app --extra llm streamlit run app/dashboard.py
 
 # 10. Correr los tests
 uv run --all-extras pytest
@@ -120,8 +144,9 @@ uv run --all-extras pytest
 data/        raw (CSV originales), interim, processed, labeled (etiquetas manuales)
 notebooks/   análisis paso a paso (01_eda, 02_baseline, ...)
 src/         código reutilizable: carga, clasificación, evaluación, insights
-app/         dashboard en Streamlit, con los datos agregados que necesita
+app/         dashboard en Streamlit, con datos agregados y 268 reseñas sin señales de datos personales
 tools/       herramienta para etiquetar reseñas a mano
-reports/     gráficos para este README
+reports/     gráficos y capturas para este README
+docs/        guion del video y texto para LinkedIn
 tests/       pruebas automáticas
 ```

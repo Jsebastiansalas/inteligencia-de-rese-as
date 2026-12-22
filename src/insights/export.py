@@ -1,7 +1,8 @@
 """Prepara los archivos pequeños que lee el dashboard.
 
-Solo contienen conteos y estimaciones, sin textos ni pedidos sueltos. Así el dashboard se puede
-publicar sin los datos originales.
+Contienen conteos, estimaciones y la clasificación de cada queja, sin pedidos ni identificadores de
+reseña. Los únicos textos son una selección pequeña, sin señales de datos personales. Así el
+dashboard se puede publicar sin los datos originales.
 
 Uso:
     python -m src.insights.export
@@ -9,23 +10,33 @@ Uso:
 
 import pandas as pd
 
-from src.config import APP_DATA_DIR, REVIEWS_CLEAN_PATH
+from src.classify.llm_classifier import read_jsonl, results_path
+from src.classify.taxonomy import TAXONOMY
+from src.classify.topics import load_complaints
+from src.config import APP_DATA_DIR, GOLD_SAMPLE_PATH, REVIEWS_CLEAN_PATH
+from src.data.privacy import PersonalDataFilter
 from src.insights.impact import delay_effects, load_delivered
+from src.insights.problems import has_topic, random_sample
 from src.insights.sellers import rank_groups
 
 CUBE_KEYS = ["semana", "estado", "categoria", "entrega"]
 
 
-def build_cube(reviews: pd.DataFrame) -> pd.DataFrame:
-    """Reseñas, malas reseñas y suma de notas por semana, estado, categoría y entrega."""
-    df = pd.DataFrame({
+def describe(reviews: pd.DataFrame) -> pd.DataFrame:
+    """Semana, estado, categoría y entrega de cada reseña, con los nombres del dashboard."""
+    return pd.DataFrame({
         "semana": reviews["review_creation_date"].dt.to_period("W-SUN").dt.start_time,
         "estado": reviews["customer_state"],
         "categoria": reviews["product_category"].fillna("sin categoría").str.replace("_", " "),
         "entrega": reviews["delay_group"].astype(str),
-        "malas": reviews["is_negative"].astype(int),
-        "nota": reviews["review_score"],
     })
+
+
+def build_cube(reviews: pd.DataFrame) -> pd.DataFrame:
+    """Reseñas, malas reseñas y suma de notas por semana, estado, categoría y entrega."""
+    df = describe(reviews).assign(
+        malas=reviews["is_negative"].astype(int), nota=reviews["review_score"]
+    )
     return df.groupby(CUBE_KEYS, as_index=False).agg(
         reseñas=("malas", "size"), malas=("malas", "sum"), suma_notas=("nota", "sum")
     )
@@ -41,6 +52,38 @@ def build_sellers(reviews: pd.DataFrame, min_reviews: int = 30) -> pd.DataFrame:
     ranking["tasa_a_tiempo"] = on_time.mean()
     ranking["tasa_tarde"] = late.groupby(reviews["seller_id"]).mean()
     return ranking[ranking["reseñas"] >= min_reviews].reset_index()
+
+
+def load_classified() -> pd.DataFrame:
+    gold_ids = set(pd.read_csv(GOLD_SAMPLE_PATH)["review_id"])
+    return random_sample(load_complaints(), read_jsonl(results_path("flash-lite")), gold_ids)
+
+
+def build_examples(
+    sample: pd.DataFrame, texts: pd.Series, exclude: set, per_topic: int = 40
+) -> pd.DataFrame:
+    """Reseñas de cada problema, sin las que podrían identificar a alguien.
+
+    El identificador es un código aleatorio: tomar las primeras equivale a elegir al azar, y la
+    selección no cambia al clasificar más quejas.
+
+    Tampoco entran las de `exclude`: las de prueba, para no influir en quien las etiqueta.
+    """
+    privacy = PersonalDataFilter(texts)
+    safe = sample[
+        ~sample["review_id"].isin(exclude)
+        & sample["text"].str.len().between(20, 500)
+        & ~sample["text"].map(privacy.is_suspicious)
+    ].sort_values("review_id")
+    picked = pd.concat([safe[has_topic(safe["topics"], t)].head(per_topic) for t in TAXONOMY])
+    picked = picked.drop_duplicates("review_id")
+    columns = ["review_score", "topics", "severity", "summary_es", "text"]
+    return describe(picked).join(picked[columns]).reset_index(drop=True)
+
+
+def build_complaints(sample: pd.DataFrame) -> pd.DataFrame:
+    """Una fila por queja clasificada, sin texto ni identificadores."""
+    return describe(sample).join(sample[["topics", "severity", "peso"]])
 
 
 def build_effects(delivered: pd.DataFrame) -> pd.DataFrame:
@@ -59,11 +102,16 @@ def build_effects(delivered: pd.DataFrame) -> pd.DataFrame:
 
 def main() -> None:
     reviews = pd.read_parquet(REVIEWS_CLEAN_PATH)
+    sample = load_classified()
+    gold_ids = set(pd.read_csv(GOLD_SAMPLE_PATH)["review_id"])
+    texts = reviews.loc[reviews["has_text"], "text"]
     APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
     tables = {
         "cube": build_cube(reviews),
         "sellers": build_sellers(reviews),
         "effects": build_effects(load_delivered()),
+        "complaints": build_complaints(sample),
+        "examples": build_examples(sample, texts, gold_ids),
     }
     for name, table in tables.items():
         path = APP_DATA_DIR / f"{name}.parquet"
