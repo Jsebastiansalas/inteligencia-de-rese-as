@@ -1,0 +1,76 @@
+import pandas as pd
+import streamlit as st
+
+from app.common import load, number, percent
+from src.classify.taxonomy import TAXONOMY
+
+GOAL = 100  # etiquetas de la evaluación final
+STARS = {"negativo": "1 o 2 estrellas", "neutro": "3 estrellas", "positivo": "4 o 5 estrellas"}
+
+quality = load("quality")
+manual = quality[quality["seccion"] == "manual"].set_index("modelo")
+labels = int(quality.loc[quality["seccion"] == "avance", "valor"].iloc[0])
+cost = quality.loc[quality["seccion"] == "costo", "valor"].iloc[0]
+
+st.markdown(
+    "Cuánto se puede confiar en la clasificación de Gemini, comparada con un modelo clásico "
+    "(TF-IDF + regresión logística)."
+)
+
+if manual.empty:
+    st.warning(
+        f"**La evaluación final está pendiente:** hay {labels} de {GOAL} reseñas etiquetadas a mano. "
+        "Hasta completarla, la clasificación de problemas es preliminar.",
+        icon=":material/pending:",
+    )
+else:
+    st.subheader("Frente a las etiquetas hechas a mano")
+    columns = st.columns(len(manual) + 1)
+    for column, (model, row) in zip(columns, manual.iterrows(), strict=False):
+        column.metric(f"Sentimiento · {model}", number(row["valor"], 2), border=True)
+        column.caption(f"Entre {number(row['bajo'], 2)} y {number(row['alto'], 2)}")
+    problems = quality[quality["seccion"].str.startswith("problema:")].pivot(
+        index="medida", columns="seccion", values="valor"
+    )
+    counts = quality[quality["seccion"] == "problema:f1"].set_index("medida")["n"]
+    columns[-1].metric(
+        "Problemas · Gemini", number(problems.loc["global (micro)", "problema:f1"], 2), border=True
+    )
+    st.caption(
+        f"F1 sobre {int(manual['n'].iloc[0])} reseñas: 0 es lo peor y 1 es perfecto. El rango tiene en "
+        "cuenta que son pocas. La línea base no detecta problemas."
+    )
+    st.dataframe(
+        pd.DataFrame({
+            "Problema": [name for name, _ in TAXONOMY.values()],
+            "Reseñas": [int(counts[key]) for key in TAXONOMY],
+            "Aciertos entre los que marca": [percent(problems.loc[k, "problema:precision"], 0) for k in TAXONOMY],
+            "Detecta de los que hay": [percent(problems.loc[k, "problema:recall"], 0) for k in TAXONOMY],
+        }),
+        hide_index=True,
+    )
+    st.caption("Con pocas reseñas de un problema, su porcentaje es solo orientativo.")
+
+st.subheader("Frente a las estrellas")
+stars = quality[quality["seccion"] == "estrellas"]
+shares = stars.pivot(index="medida", columns="modelo", values="valor").loc[list(STARS)]
+counts = stars.groupby("medida")["n"].first()
+st.markdown("Con qué frecuencia el sentimiento del texto coincide con las estrellas del cliente.")
+st.dataframe(
+    pd.DataFrame({
+        "Reseñas de": list(STARS.values()),
+        "Cantidad": [int(counts[key]) for key in STARS],
+        **{model: [percent(v, 0) for v in shares[model]] for model in ("Línea base", "Gemini")},
+    }),
+    hide_index=True,
+)
+st.info(
+    "**Las estrellas no son la respuesta correcta.** La línea base aprendió de ellas y Gemini solo lee el "
+    "texto. En las de 3 estrellas, muchos clientes cuentan una queja o un elogio claro, y Gemini no las "
+    "marca como neutras. Por eso la evaluación final usa etiquetas hechas a mano.",
+    icon=":material/info:",
+)
+
+st.subheader("Costo")
+st.metric("Por cada 1.000 reseñas", f"{number(cost, 2)} USD", border=True, width=260)
+st.caption("Equivalente en el nivel de pago de Gemini. La línea base no tiene costo por reseña.")

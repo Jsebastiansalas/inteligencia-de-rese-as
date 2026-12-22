@@ -31,11 +31,13 @@ Gemini lee cada queja y devuelve sus problemas, la gravedad y un resumen en espa
 ![Problemas de las quejas y pedidos que no llegaron a tiempo](reports/figures/05_problemas.png)
 
 - **"No recibido" es el problema prioritario**: el 24 % de las quejas. Bajó a la mitad desde principios de
-  2018, mientras que "producto equivocado" no mejora.
-- **Lo que escriben los clientes coincide con los datos de entrega:** el 80 % de los "no recibido" son
-  pedidos que no llegaron a tiempo, frente al 5 % de los "producto equivocado".
+  2018.
+- **"Producto equivocado" va en aumento:** de 1,7 a 2,7 quejas por cada 100 reseñas entre finales de 2017 y
+  mediados de 2018. Mejorar la logística no lo resuelve: hay que revisar anuncios y preparación de pedidos.
+- **Lo que escriben los clientes coincide con los datos de entrega:** el 79 % de los "no recibido" son
+  pedidos que no llegaron a tiempo, frente al 6 % de los "producto equivocado".
 
-⚠️ **Resultado preliminar.** Sale de una muestra al azar de 3.252 de las 14.445 quejas, y falta medir con
+⚠️ **Resultado preliminar.** Sale de una muestra al azar de 8.350 de las 14.445 quejas, y falta medir con
 etiquetas manuales cuánto acierta el modelo.
 
 ## Cómo funciona
@@ -66,8 +68,8 @@ de 2026. Las 14.445 quejas costarían unos 2,60 USD.
 
 ## El dashboard
 
-Siete páginas: resumen con simulador de escenarios, problemas, explorador de reseñas, entregas, vendedores,
-alertas y una **demo en vivo** que clasifica la reseña que escribas.
+Ocho páginas: resumen con simulador de escenarios, problemas, explorador de reseñas, entregas, vendedores,
+alertas, calidad del modelo y una **demo en vivo** que clasifica la reseña que escribas.
 
 ![Demo que clasifica una reseña al momento](reports/figures/06_dashboard_demo.png)
 
@@ -78,7 +80,8 @@ y revisadas después una por una.
 ## Limitaciones y próximos pasos
 
 - **Falta la precisión del LLM.** El conjunto de prueba ya está preparado; falta completar 100 etiquetas a
-  mano para compararlo con la línea base.
+  mano para compararlo con la línea base. Las estrellas no bastan como referencia: en las reseñas de 3
+  estrellas, el texto suele ser una queja o un elogio claro.
 - **Falta clasificar el resto de las quejas.** Los porcentajes por problema pueden cambiar un poco.
 - **No prueba causa y efecto.** Los pedidos se compararon con otros parecidos, pero puede haber diferencias
   que los datos no muestran.

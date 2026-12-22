@@ -15,6 +15,7 @@ from src.classify.taxonomy import TAXONOMY
 from src.classify.topics import load_complaints
 from src.config import APP_DATA_DIR, GOLD_SAMPLE_PATH, REVIEWS_CLEAN_PATH
 from src.data.privacy import PersonalDataFilter
+from src.evaluate.quality import build_quality
 from src.insights.impact import delay_effects, load_delivered
 from src.insights.problems import has_topic, random_sample
 from src.insights.sellers import rank_groups
@@ -112,6 +113,7 @@ def main() -> None:
         "effects": build_effects(load_delivered()),
         "complaints": build_complaints(sample),
         "examples": build_examples(sample, texts, gold_ids),
+        "quality": build_quality(),
     }
     for name, table in tables.items():
         path = APP_DATA_DIR / f"{name}.parquet"

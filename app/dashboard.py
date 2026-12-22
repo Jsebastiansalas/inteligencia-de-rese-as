@@ -20,6 +20,7 @@ page = st.navigation([
     st.Page("views/delivery.py", title="Entregas", icon=":material/local_shipping:"),
     st.Page("views/sellers.py", title="Vendedores", icon=":material/storefront:"),
     st.Page("views/alerts.py", title="Alertas", icon=":material/notifications:"),
+    st.Page("views/quality.py", title="Calidad del modelo", icon=":material/fact_check:"),
     st.Page("views/demo.py", title="Demo en vivo", icon=":material/bolt:"),
 ])
 st.title(page.title)

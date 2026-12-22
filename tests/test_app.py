@@ -11,7 +11,7 @@ from src.insights.export import build_cube, build_examples
 DASHBOARD = str(ROOT / "app" / "dashboard.py")
 
 
-@pytest.mark.parametrize("view", ["summary", "problems", "explorer", "delivery", "sellers", "alerts", "demo"])
+@pytest.mark.parametrize("view", ["summary", "problems", "explorer", "delivery", "sellers", "alerts", "demo", "quality"])
 def test_pages_load_without_errors(view):
     app = testing.AppTest.from_file(DASHBOARD, default_timeout=60).run()
     if view != "summary":
