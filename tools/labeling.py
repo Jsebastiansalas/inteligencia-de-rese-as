@@ -12,8 +12,8 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.classify.taxonomy import TAXONOMY
-from src.config import GOLD_SAMPLE_PATH
+from src.classify.taxonomy import SENTIMENT_RULES, TAXONOMY, TOPIC_RULES
+from src.config import GOLD_LABELS_ROUND1_PATH, GOLD_SAMPLE_PATH
 from src.evaluate.labels import load_labels, save_label
 from src.evaluate.metrics import SENTIMENTS
 
@@ -21,6 +21,7 @@ st.set_page_config(page_title="Etiquetar reseñas", page_icon="🏷️")
 
 sample = pd.read_csv(GOLD_SAMPLE_PATH)
 labels = load_labels().set_index("review_id")
+round1 = load_labels(GOLD_LABELS_ROUND1_PATH).set_index("review_id")
 done = sample["review_id"].isin(labels.index)
 
 
@@ -38,17 +39,13 @@ if "pos" not in st.session_state:
 
 with st.sidebar:
     st.header("Cómo etiquetar")
-    st.markdown(
-        "**Juzga solo lo que dice el texto.** No se muestran las estrellas para no influirte.\n\n"
-        "**Sentimiento**\n"
-        "- *negativo*: predomina la queja\n"
-        "- *neutro*: mezcla equilibrada, o no opina\n"
-        "- *positivo*: predomina la satisfacción\n\n"
-        "**Problemas**: marca todos los que mencione, aunque el tono sea positivo. "
-        "Si no hay ninguno, déjalo vacío."
-    )
-    for name, definition in TAXONOMY.values():
-        st.markdown(f"- **{name}**: {definition}")
+    st.markdown("**Juzga solo lo que dice el texto.** Las estrellas están ocultas para no influirte.")
+    st.markdown("**Sentimiento**")
+    st.markdown("\n".join(f"- *{key}*: {rule}" for key, rule in SENTIMENT_RULES.items()))
+    st.markdown("**Reglas para los problemas**")
+    st.markdown("\n".join(f"- {rule}" for rule in TOPIC_RULES))
+    st.markdown("**Problemas**")
+    st.markdown("\n".join(f"- **{name}**: {text}" for name, text in TAXONOMY.values()))
 
 st.progress(done.mean(), text=f"{done.sum()} de {len(sample)} etiquetadas")
 if done.all():
@@ -56,16 +53,21 @@ if done.all():
 
 pos = st.session_state.pos
 row = sample.loc[pos]
-previous = labels.loc[row["review_id"]] if done[pos] else None
+previous, status = None, ""
+if done[pos]:
+    previous, status = labels.loc[row["review_id"]], " · ya etiquetada"
+elif row["review_id"] in round1.index:
+    previous, status = round1.loc[row["review_id"]], " · tu respuesta anterior, para revisar"
 
-st.caption(f"Reseña {pos + 1}" + (" · ya etiquetada" if done[pos] else ""))
+phase = "Práctica" if row["phase"] == "calibracion" else "Evaluación final"
+st.caption(f"Reseña {pos + 1} · {phase}{status}")
 with st.container(border=True):
     st.markdown("**Traducción**")
     st.text(row["translation_es"])
     st.markdown("**Original**")
     st.text(row["text"])
 
-with st.form(f"form_{pos}", border=False):
+with st.form(f"form_{pos}", border=False, enter_to_submit=False):
     sentiment = st.radio(
         "Sentimiento",
         SENTIMENTS,
@@ -104,3 +106,9 @@ if forward.button("Siguiente →", disabled=pos == len(sample) - 1, width="stret
 if pending.button("Ir a la pendiente", disabled=bool(done.all()), width="stretch"):
     st.session_state.pos = next_pending()
     st.rerun()
+
+with st.form("jump", border=False, clear_on_submit=True):
+    target = st.number_input("Ir a la reseña número", 1, len(sample), value=None, step=1)
+    if st.form_submit_button("Ir") and target:
+        st.session_state.pos = int(target) - 1
+        st.rerun()

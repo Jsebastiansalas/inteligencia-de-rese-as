@@ -10,6 +10,7 @@ INTERIM_DIR = DATA_DIR / "interim"
 PROCESSED_DIR = DATA_DIR / "processed"
 LABELED_DIR = DATA_DIR / "labeled"
 FIGURES_DIR = ROOT / "reports" / "figures"
+APP_DATA_DIR = ROOT / "app" / "data"  # agregados que sí se suben, para el dashboard
 
 DB_PATH = INTERIM_DIR / "olist.duckdb"
 REVIEWS_CLEAN_PATH = INTERIM_DIR / "reviews_clean.parquet"
@@ -20,6 +21,7 @@ TOPIC_SUMMARY_PATH = PROCESSED_DIR / "topic_summary.csv"
 TOPIC_MAPPING_PATH = LABELED_DIR / "topic_mapping.csv"
 GOLD_SAMPLE_PATH = LABELED_DIR / "gold_sample.csv"
 GOLD_LABELS_PATH = LABELED_DIR / "gold_labels.csv"
+GOLD_LABELS_ROUND1_PATH = LABELED_DIR / "gold_labels_round1.csv"  # con la guía anterior
 LLM_DIR = PROCESSED_DIR / "llm"
 
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

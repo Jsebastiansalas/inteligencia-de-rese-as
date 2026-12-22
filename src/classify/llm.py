@@ -55,9 +55,12 @@ class GeminiClient:
                 "https://aistudio.google.com"
             )
         self.spec = spec
-        self._client = genai.Client(
-            api_key=api_key, http_options={"base_url": base_url} if base_url else None
-        )
+        # Un solo intento por llamada: los reintentos los hace el clasificador, que avisa en
+        # pantalla. Los del SDK son silenciosos y también gastan cuota.
+        options = {"retry_options": {"attempts": 1}}
+        if base_url:
+            options["base_url"] = base_url
+        self._client = genai.Client(api_key=api_key, http_options=options)
 
     def generate(self, system: str, prompt: str, schema: type[BaseModel]) -> LLMResponse:
         try:
@@ -72,7 +75,7 @@ class GeminiClient:
                 },
                 generation_config={"thinking_level": self.spec.thinking},
                 store=False,  # no guardar la conversación en los servidores
-                timeout=120,
+                timeout=60,
             )
         except Exception as error:
             status = getattr(error, "status_code", None)

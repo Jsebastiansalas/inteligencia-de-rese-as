@@ -4,23 +4,63 @@ import pandas as pd
 
 from src.config import TOPIC_MAPPING_PATH
 
-# clave -> (nombre visible, definición)
+# clave -> (nombre visible, definición con un ejemplo inventado)
 TAXONOMY = {
-    "no_recibido": ("No recibido", "El cliente dice que el pedido completo no ha llegado."),
-    "demora": ("Demora", "El pedido llegó, pero tarde, o el plazo de entrega es muy largo."),
-    "incompleto": ("Pedido incompleto", "Llegó solo una parte: faltan unidades, piezas o accesorios."),
+    "no_recibido": (
+        "No recibido",
+        'No ha llegado nada del pedido. Ej.: "Pasó un mes y no llega nada".',
+    ),
+    "demora": (
+        "Demora",
+        ("El pedido sí llegó, pero tarde o tras una espera larga, o se critica el plazo de entrega. "
+        'Ej.: "Llegó bien, pero tardó mucho".'),
+    ),
+    "incompleto": (
+        "Pedido incompleto",
+        ("Llegó una parte y faltan unidades, piezas o accesorios. "
+        'Ej.: "Pedí 3 tazas y llegaron 2".'),
+    ),
     "equivocado": (
         "Producto equivocado",
-        "Llegó otro producto, color o modelo, o no coincide con el anuncio (incluye falsificados).",
+        ("Llegó otro producto, color, talla o modelo, o es distinto del anuncio, incompatible con lo "
+        'anunciado o falsificado. Ej.: "Pedí una lámpara y llegó un florero".'),
     ),
-    "defectuoso": ("Defectuoso o dañado", "Llegó roto, dañado o no funciona."),
-    "calidad": ("Mala calidad", "Es el producto pedido y funciona, pero decepciona: material, acabado."),
+    "defectuoso": (
+        "Defectuoso o dañado",
+        ("El producto o su embalaje llegó roto o dañado, o el producto no funciona. "
+        'Ej.: "La licuadora no enciende".'),
+    ),
+    "calidad": (
+        "Mala calidad",
+        ("Es el producto pedido y funciona, pero decepciona por su material, acabado, tamaño o "
+        'rendimiento. Ej.: "Me gusta, aunque la tela es fina".'),
+    ),
     "atencion": (
         "Atención y reembolsos",
-        "Problemas con la tienda: falta de respuesta, cancelaciones, devoluciones o reembolsos.",
+        ("La tienda no responde, cancela, no tiene stock o no resuelve un cambio, devolución o "
+        'reembolso. Ej.: "Escribí tres veces y nadie contesta".'),
     ),
-    "otro": ("Otro", "Un problema que no encaja en las demás, como la falta de factura."),
+    "otro": (
+        "Otro",
+        ('Un problema que no encaja en las demás, como el costo del envío o la factura. '
+        'Ej.: "El envío es carísimo".'),
+    ),
 }
+
+# Reglas comunes para quien etiqueta a mano y para el LLM: ambos deben usar el mismo criterio.
+SENTIMENT_RULES = {
+    "negativo": "predomina la queja, o solo cuenta un problema, aunque lo diga con calma.",
+    "neutro": "lo bueno y lo malo se equilibran, o no opina ni cuenta un problema.",
+    "positivo": "predomina la satisfacción, aunque mencione algún detalle malo.",
+}
+TOPIC_RULES = [
+    "Marca todos los problemas que mencione, aunque sean leves o el tono sea positivo.",
+    "Si no menciona ninguno, no marques nada.",
+    'Si no llegó nada, es "No recibido" y no "Demora", aunque el plazo haya vencido.',
+    'Si llegó solo una parte, es "Pedido incompleto" y no "No recibido".',
+    'Si llegó algo distinto de lo pedido, es "Producto equivocado" y no "Pedido incompleto".',
+    'Pedir un cambio o reembolso no basta para "Atención": la tienda tiene que haber fallado.',
+]
 
 # Etiquetas que solo existen al agrupar temas; el LLM no las usa.
 MIXED = "mixto"  # el grupo junta problemas distintos (p. ej. todas las quejas sobre relojes)

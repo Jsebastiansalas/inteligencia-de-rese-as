@@ -15,6 +15,8 @@ from src.data.privacy import mask_personal_data
 # Más quejas que en la realidad, para tener ejemplos suficientes de cada problema.
 # La columna `weight` permite volver a las proporciones reales.
 SAMPLE_SIZES = {"negativo": 150, "neutro": 75, "positivo": 75}
+# Las primeras sirvieron para probar y aclarar la guía: no cuentan en la evaluación final.
+CALIBRATION_SIZE = 51
 LABEL_COLUMNS = ["review_id", "sentiment", "topics", "unsure"]
 
 
@@ -30,7 +32,9 @@ def build_sample(test: pd.DataFrame, sizes: dict[str, int] = SAMPLE_SIZES) -> pd
         parts.append(picked.assign(stratum=stratum, weight=len(group) / n))
     out = pd.concat(parts).sample(frac=1, random_state=SEED)  # mezcla los grupos
     out["text"] = out["text"].map(mask_personal_data)
-    return out[["review_id", "stratum", "weight", "text"]].reset_index(drop=True)
+    out = out.reset_index(drop=True)
+    out["phase"] = ["calibracion" if i < CALIBRATION_SIZE else "evaluacion" for i in out.index]
+    return out[["review_id", "phase", "stratum", "weight", "text"]]
 
 
 def load_labels(path: Path = GOLD_LABELS_PATH) -> pd.DataFrame:

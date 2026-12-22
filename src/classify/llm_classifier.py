@@ -17,7 +17,14 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.classify.llm import MODELS, GeminiClient, LLMClient, ModelSpec, RetryableError
+from src.classify.llm import (
+    MODELS,
+    GeminiClient,
+    LLMClient,
+    LLMResponse,
+    ModelSpec,
+    RetryableError,
+)
 from src.classify.prompts import SYSTEM_PROMPT, BatchResponse, build_prompt, parse_response
 from src.config import GOLD_SAMPLE_PATH, LLM_DIR
 from src.data.privacy import mask_personal_data
@@ -59,16 +66,23 @@ def append_jsonl(path: Path, rows: list[dict]) -> None:
         f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
 
 
-def call_with_retries(client: LLMClient, prompt: str, sleep: Callable = time.sleep):
-    """Reintenta los fallos pasajeros con esperas cada vez más largas."""
+def call_with_retries(
+    client: LLMClient, prompt: str, sleep: Callable = time.sleep
+) -> tuple[LLMResponse, float]:
+    """Respuesta y segundos que tardó. Reintenta los fallos pasajeros con esperas crecientes.
+
+    El tiempo es solo el del intento que funcionó: las esperas dependen de la saturación.
+    """
     for attempt in range(1, MAX_ATTEMPTS + 1):
+        started = time.monotonic()
         try:
-            return client.generate(SYSTEM_PROMPT, prompt, BatchResponse)
+            response = client.generate(SYSTEM_PROMPT, prompt, BatchResponse)
+            return response, time.monotonic() - started
         except RetryableError as error:
             if attempt == MAX_ATTEMPTS:
                 raise
             wait = min(60, 5 * 2 ** (attempt - 1)) + random.uniform(0, 2)
-            print(f"  {error}. Reintento en {wait:.0f} s")
+            print(f"  {error}. Reintento en {wait:.0f} s", flush=True)
             sleep(wait)
 
 
@@ -95,9 +109,9 @@ def classify(
         for start in range(0, len(pending), size):
             batch = pending.iloc[start : start + size]
             sleep(max(0, last_call + 60 / rpm - time.monotonic()))
-            last_call = started = time.monotonic()
-            response = call_with_retries(client, build_prompt(batch["text"].tolist()), sleep)
-            seconds = time.monotonic() - started
+            last_call = time.monotonic()
+            prompt = build_prompt(batch["text"].tolist())
+            response, seconds = call_with_retries(client, prompt, sleep)
             labels = parse_response(response.text, len(batch))
 
             rows = []
@@ -156,7 +170,7 @@ def main() -> None:
     reviews = load_reviews(args.data).head(args.limit)
     spec, path = MODELS[args.model], results_path(args.model)
     client = GeminiClient(spec)
-    print(f"{len(reviews):,} reseñas con {spec.model_id}")
+    print(f"{len(reviews):,} reseñas con {spec.model_id}", flush=True)
     try:
         results = classify(reviews, client, path, args.batch_size, args.rpm)
     except RetryableError as error:

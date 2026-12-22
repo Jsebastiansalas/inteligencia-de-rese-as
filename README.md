@@ -56,6 +56,21 @@ BERTopic agrupó 14.445 reseñas de 1 a 3 estrellas en 49 grupos, resumidos a ma
 
 El detalle está en [03_topic_discovery.ipynb](notebooks/03_topic_discovery.ipynb).
 
+### Qué debería hacer la empresa
+
+![Puntos porcentuales más de malas reseñas según la demora](reports/figures/05_efecto_demora.png)
+
+- Un pedido con **más de 7 días de retraso** tiene unos **68 puntos porcentuales** más de probabilidad de
+  recibir una mala reseña que uno parecido que llegó a tiempo. Al comparar solo pedidos del mismo
+  vendedor, el resultado casi no cambia.
+- Son el 2,9 % de los pedidos entregados. Si hubieran llegado a tiempo, las malas reseñas bajarían
+  del **12,7 % al 10,8 %**.
+- **51 de 3.078 vendedores** reciben el 13 % de las reseñas, pero el 20 % de las malas.
+- Una **alerta semanal** simple habría señalado las crisis de diciembre de 2017 y marzo de 2018.
+
+Son estimaciones con datos observados, no un experimento. El detalle está en
+[05_business_insights.ipynb](notebooks/05_business_insights.ipynb).
+
 ## Datos
 
 [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
@@ -91,7 +106,11 @@ uv run --extra llm python -m src.classify.llm_classifier --data gold --model fla
 uv run --extra llm python -m src.classify.llm_classifier --data gold --model flash
 uv run --extra llm python -m src.evaluate.compare
 
-# 9. Correr los tests
+# 9. Preparar los datos del dashboard y abrirlo
+uv run --extra app python -m src.insights.export
+uv run --extra app streamlit run app/dashboard.py
+
+# 10. Correr los tests
 uv run --all-extras pytest
 ```
 
@@ -101,7 +120,7 @@ uv run --all-extras pytest
 data/        raw (CSV originales), interim, processed, labeled (etiquetas manuales)
 notebooks/   análisis paso a paso (01_eda, 02_baseline, ...)
 src/         código reutilizable: carga, clasificación, evaluación, insights
-app/         dashboard en Streamlit
+app/         dashboard en Streamlit, con los datos agregados que necesita
 tools/       herramienta para etiquetar reseñas a mano
 reports/     gráficos para este README
 tests/       pruebas automáticas

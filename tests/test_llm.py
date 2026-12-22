@@ -10,8 +10,10 @@ import pytest
 from src.classify import llm_classifier as lc
 from src.classify.llm import MODELS, GeminiClient, LLMResponse, RetryableError
 from src.classify.prompts import SYSTEM_PROMPT, BatchResponse, build_prompt, parse_response
-from src.classify.taxonomy import TAXONOMY
+from src.classify.taxonomy import SENTIMENT_RULES, TAXONOMY, TOPIC_RULES
+from src.evaluate import compare as compare_module
 from src.evaluate.compare import compare, topic_report
+from src.evaluate.metrics import SENTIMENTS
 
 
 def label(i, **changes):
@@ -196,9 +198,32 @@ def test_gemini_client_request_and_response(fake_gemini):
 @pytest.mark.parametrize(("status", "retryable"), [(429, True), (400, False)])
 def test_gemini_client_classifies_errors(fake_gemini, status, retryable):
     pytest.importorskip("google.genai")
-    url, _, replies = fake_gemini
+    url, received, replies = fake_gemini
     replies.append((status, {"error": {"code": status, "message": "fallo", "status": "X"}}))
     client = GeminiClient(MODELS["flash-lite"], api_key="prueba", base_url=url)
     with pytest.raises(Exception) as caught:
         client.generate("s", "p", BatchResponse)
     assert isinstance(caught.value, RetryableError) is retryable
+    assert len(received) == 1  # el SDK no reintenta por su cuenta
+
+
+def test_prompt_uses_same_rules_as_manual_labeling():
+    assert all(rule in SYSTEM_PROMPT for rule in [*SENTIMENT_RULES.values(), *TOPIC_RULES])
+    assert set(SENTIMENT_RULES) == set(SENTIMENTS)
+
+
+def test_load_gold_separates_phases_and_reweights(tmp_path, monkeypatch):
+    sample = tmp_path / "sample.csv"
+    pd.DataFrame({
+        "review_id": ["a", "b", "c", "d"], "phase": ["calibracion"] + ["evaluacion"] * 3,
+        "stratum": ["negativo"] * 2 + ["positivo"] * 2, "weight": [5.0, 5.0, 40.0, 40.0], "text": "t",
+    }).to_csv(sample, index=False)
+    labels = pd.DataFrame({
+        "review_id": ["a", "b", "c"], "sentiment": "negativo", "topics": ["demora", "demora;otro", ""],
+    })
+    monkeypatch.setattr(compare_module, "GOLD_SAMPLE_PATH", sample)
+    monkeypatch.setattr(compare_module, "load_labels", lambda: labels)
+    gold = compare_module.load_gold().set_index("review_id")
+    assert gold["weight"].to_dict() == {"b": 10, "c": 80}  # población de cada grupo
+    assert gold["topics"].to_dict() == {"b": ["demora", "otro"], "c": []}
+    assert list(compare_module.load_gold("calibracion")["review_id"]) == ["a"]

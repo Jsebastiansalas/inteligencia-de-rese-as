@@ -1,8 +1,11 @@
 """Compara la línea base y los LLM con las etiquetas hechas a mano.
 
 Uso:
-    python -m src.evaluate.compare
+    python -m src.evaluate.compare                      # evaluación final
+    python -m src.evaluate.compare --phase calibracion  # reseñas de práctica
 """
+
+import argparse
 
 import pandas as pd
 from sklearn.metrics import f1_score, precision_recall_fscore_support
@@ -16,9 +19,13 @@ from src.evaluate.labels import load_labels
 from src.evaluate.metrics import SENTIMENTS, macro_f1_interval
 
 
-def load_gold() -> pd.DataFrame:
-    """Reseñas ya etiquetadas a mano, con su peso y los problemas como lista."""
-    gold = pd.read_csv(GOLD_SAMPLE_PATH).merge(load_labels(), on="review_id")
+def load_gold(phase: str = "evaluacion") -> pd.DataFrame:
+    """Reseñas de esa fase ya etiquetadas a mano, con su peso y los problemas como lista."""
+    sample = pd.read_csv(GOLD_SAMPLE_PATH)
+    population = sample.groupby("stratum")["weight"].sum()
+    gold = sample[sample["phase"] == phase].merge(load_labels(), on="review_id")
+    # El peso se reparte entre las que están etiquetadas de cada grupo
+    gold["weight"] = gold["stratum"].map(population / gold["stratum"].value_counts())
     gold["topics"] = gold["topics"].map(lambda t: [x for x in str(t).split(";") if x])
     return gold
 
@@ -68,9 +75,12 @@ def compare(gold: pd.DataFrame, baseline: pd.DataFrame, llm: dict[str, pd.DataFr
 
 
 def main() -> None:
-    gold = load_gold()
+    parser = argparse.ArgumentParser(description="Compara los modelos con las etiquetas a mano.")
+    parser.add_argument("--phase", choices=["evaluacion", "calibracion"], default="evaluacion")
+    phase = parser.parse_args().phase
+    gold = load_gold(phase)
     if gold.empty:
-        raise SystemExit("Todavía no hay etiquetas. Ábrelas con tools/labeling.py.")
+        raise SystemExit(f"Todavía no hay etiquetas de {phase}. Etiqueta con tools/labeling.py.")
     llm = {name: read_jsonl(results_path(name)) for name in MODELS}
     llm = {name: results for name, results in llm.items() if len(results)}
 
@@ -79,7 +89,7 @@ def main() -> None:
         costs = cost_summary(read_jsonl(usage_path(results_path(name))), MODELS[name])
         for key in ("usd_por_1000", "segundos_por_1000"):
             table.loc[name, key] = costs[key]
-    print(f"{len(gold)} reseñas etiquetadas a mano\n")
+    print(f"{len(gold)} reseñas etiquetadas a mano ({phase})\n")
     print(table.astype(float).round(3).T.to_string())
 
     for name, results in llm.items():
