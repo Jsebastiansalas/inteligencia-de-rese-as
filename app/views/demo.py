@@ -102,4 +102,4 @@ if result := state.get("demo_result"):
             f"Respondió en {number(result.seconds, 1)} s · costaría {number(result.usd, 5)} USD en el "
             f"nivel de pago · {SPEC.model_id}"
         )
-    st.caption("Puede equivocarse: su precisión todavía se está midiendo con reseñas etiquetadas a mano.")
+    st.caption("Puede equivocarse. En la página Calidad del modelo está cuánto acierta.")

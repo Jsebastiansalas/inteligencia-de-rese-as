@@ -11,8 +11,8 @@ weight = complaints["peso"].iloc[0]
 
 st.markdown("De qué se quejan los clientes, según lo que escriben.")
 st.warning(
-    f"**Resultados preliminares.** Gemini clasificó {number(len(complaints))} quejas, una muestra al "
-    f"azar de {number(len(complaints) * weight)}. Falta medir con etiquetas manuales cuánto acierta.",
+    f"**Resultados orientativos.** Gemini clasificó {number(len(complaints))} quejas, una muestra al "
+    f"azar de {number(len(complaints) * weight)}. El modelo no siempre acierta: mira la página Calidad del modelo.",
     icon=":material/science:",
 )
 

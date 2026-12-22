@@ -6,6 +6,8 @@ testing = pytest.importorskip("streamlit.testing.v1")
 from src.classify.taxonomy import TAXONOMY
 from src.config import ROOT
 from src.evaluate import quality as quality_module
+from src.evaluate.compare import rater_consistency, topic_f1_interval
+from src.evaluate.labels import apply_review
 from src.evaluate.quality import BASELINE, LLM, manual_evaluation, star_agreement
 
 IDS = [f"r{i}" for i in range(9)]
@@ -36,6 +38,39 @@ def test_manual_evaluation_scores_models_and_topics(evaluation):
     assert delay["problema:precision"] == 1 and delay["problema:recall"] == 0.5
 
 
+def test_topic_interval_contains_the_score(evaluation):
+    f1 = evaluation[evaluation["seccion"] == "problema:f1"].set_index("medida")
+    overall = f1.loc["global (micro)"]
+    assert overall["bajo"] <= overall["valor"] <= overall["alto"]
+    assert overall["bajo"] < overall["alto"]
+    assert pd.isna(f1.loc["demora", "bajo"])
+
+
+def test_topic_interval_is_exact_when_the_model_never_fails():
+    topics = [["demora"], ["calidad", "atencion"], ["otro"]]
+    assert topic_f1_interval(topics, topics) == (1, 1)
+
+
+def labels_of(**answers):
+    rows = [(key, sentiment, topics, False) for key, (sentiment, topics) in answers.items()]
+    return pd.DataFrame(rows, columns=["review_id", "sentiment", "topics", "unsure"])
+
+
+def test_the_review_replaces_only_the_reviewed_labels():
+    first = labels_of(a=("negativo", "demora"), b=("positivo", ""))
+    out = apply_review(first, labels_of(a=("neutro", "otro"))).set_index("review_id")
+    assert out["sentiment"].to_dict() == {"a": "neutro", "b": "positivo"}
+    assert out.loc["a", "topics"] == "otro"
+
+
+def test_rater_consistency_ignores_topic_order():
+    first = labels_of(a=("negativo", "demora;otro"), b=("positivo", ""), c=("negativo", "demora"))
+    second = labels_of(c=("neutro", "calidad"), b=("positivo", ""), a=("negativo", "otro;demora"))
+    out = rater_consistency(first, second)
+    assert out["sentimiento_iguales"] == out["problemas_iguales"] == pytest.approx(2 / 3)
+    assert out["problemas_f1"] == pytest.approx(2 / 3)
+
+
 @pytest.mark.parametrize("labels, published", [(quality_module.MIN_LABELS - 1, False),
                                                (quality_module.MIN_LABELS, True)])
 def test_results_are_published_only_with_enough_labels(tmp_path, monkeypatch, labels, published):
@@ -49,6 +84,8 @@ def test_results_are_published_only_with_enough_labels(tmp_path, monkeypatch, la
     monkeypatch.setattr(
         quality_module, "read_jsonl", lambda path: usage if path.stem.endswith("_usage") else llm)
     monkeypatch.setattr(quality_module, "load_gold", lambda: llm.assign(weight=1.0))
+    monkeypatch.setattr(quality_module, "GOLD_LABELS_FIRST_PASS_PATH", tmp_path / "first.csv")
+    monkeypatch.setattr(quality_module, "GOLD_LABELS_REVIEW_PATH", tmp_path / "review.csv")
     out = quality_module.build_quality()
     assert ("manual" in set(out["seccion"])) is published
 
@@ -62,5 +99,5 @@ def test_page_shows_the_final_evaluation(evaluation, monkeypatch):
     script = ROOT / "app" / "views" / "quality.py"
     app = testing.AppTest.from_file(str(script), default_timeout=60).run()
     assert not app.exception and not app.warning
-    assert "1,00" in [m.value for m in app.metric]
+    assert "100 %" in [m.value.replace("\u00a0", " ") for m in app.metric]
     assert len(app.dataframe[0].value) == len(TAXONOMY)

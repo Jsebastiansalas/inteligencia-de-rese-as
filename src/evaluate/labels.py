@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.classify.baseline import load_split
-from src.config import GOLD_LABELS_PATH, GOLD_SAMPLE_PATH, SEED
+from src.config import GOLD_LABELS_PATH, GOLD_LABELS_REVIEW_PATH, GOLD_SAMPLE_PATH, SEED
 from src.data.privacy import mask_personal_data
 
 # Más quejas que en la realidad, para tener ejemplos suficientes de cada problema.
@@ -43,6 +43,16 @@ def load_labels(path: Path = GOLD_LABELS_PATH) -> pd.DataFrame:
     if not path.exists():
         return pd.DataFrame(columns=LABEL_COLUMNS)
     return pd.read_csv(path, dtype={"topics": str}, keep_default_na=False)
+
+
+def apply_review(labels: pd.DataFrame, review: pd.DataFrame) -> pd.DataFrame:
+    """Etiquetas finales: en las reseñas repasadas vale la segunda respuesta."""
+    kept = labels[~labels["review_id"].isin(review["review_id"])]
+    return pd.concat([kept, review], ignore_index=True)
+
+
+def final_labels() -> pd.DataFrame:
+    return apply_review(load_labels(), load_labels(GOLD_LABELS_REVIEW_PATH))
 
 
 def save_label(

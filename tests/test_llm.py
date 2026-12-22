@@ -222,7 +222,7 @@ def test_load_gold_separates_phases_and_reweights(tmp_path, monkeypatch):
         "review_id": ["a", "b", "c"], "sentiment": "negativo", "topics": ["demora", "demora;otro", ""],
     })
     monkeypatch.setattr(compare_module, "GOLD_SAMPLE_PATH", sample)
-    monkeypatch.setattr(compare_module, "load_labels", lambda: labels)
+    monkeypatch.setattr(compare_module, "final_labels", lambda: labels)
     gold = compare_module.load_gold().set_index("review_id")
     assert gold["weight"].to_dict() == {"b": 10, "c": 80}  # población de cada grupo
     assert gold["topics"].to_dict() == {"b": ["demora", "otro"], "c": []}

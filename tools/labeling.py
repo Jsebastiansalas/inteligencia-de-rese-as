@@ -1,5 +1,8 @@
 """Herramienta para etiquetar a mano las reseñas de prueba.
 
+Las reseñas de `gold_labels_first_pass.csv` se vuelven a etiquetar desde cero, sin ver la respuesta
+anterior ni la del modelo. Lo nuevo va a `gold_labels_review.csv` y no toca las etiquetas originales.
+
 Uso:
     uv run --extra app streamlit run tools/labeling.py
 """
@@ -13,14 +16,25 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.classify.taxonomy import SENTIMENT_RULES, TAXONOMY, TOPIC_RULES
-from src.config import GOLD_LABELS_ROUND1_PATH, GOLD_SAMPLE_PATH
+from src.config import (
+    GOLD_LABELS_FIRST_PASS_PATH,
+    GOLD_LABELS_PATH,
+    GOLD_LABELS_REVIEW_PATH,
+    GOLD_LABELS_ROUND1_PATH,
+    GOLD_SAMPLE_PATH,
+)
 from src.evaluate.labels import EVALUATION_GOAL, load_labels, save_label
 from src.evaluate.metrics import SENTIMENTS
 
 st.set_page_config(page_title="Etiquetar reseñas", page_icon="🏷️")
 
 sample = pd.read_csv(GOLD_SAMPLE_PATH)
-labels = load_labels().set_index("review_id")
+in_review = sample["review_id"].isin(load_labels(GOLD_LABELS_FIRST_PASS_PATH)["review_id"])
+review_ids = set(sample.loc[in_review, "review_id"])
+labels = load_labels(GOLD_LABELS_PATH)
+labels = pd.concat([
+    labels[~labels["review_id"].isin(review_ids)], load_labels(GOLD_LABELS_REVIEW_PATH)
+]).set_index("review_id")
 round1 = load_labels(GOLD_LABELS_ROUND1_PATH).set_index("review_id")
 done = sample["review_id"].isin(labels.index)
 
@@ -48,10 +62,16 @@ with st.sidebar:
     st.markdown("\n".join(f"- **{name}**: {text}" for name, text in TAXONOMY.values()))
 
 evaluated = int((done & (sample["phase"] == "evaluacion")).sum())
-st.progress(
-    min(evaluated / EVALUATION_GOAL, 1.0),
-    text=f"{evaluated} de {EVALUATION_GOAL} de la evaluación final",
-)
+reviewed = int((done & in_review).sum())
+if reviewed < in_review.sum():
+    st.progress(reviewed / in_review.sum(), text=f"Repaso: {reviewed} de {in_review.sum()}")
+else:
+    if len(review_ids):
+        st.success("Repaso terminado. Las siguientes son reseñas nuevas.")
+    st.progress(
+        min(evaluated / EVALUATION_GOAL, 1.0),
+        text=f"{evaluated} de {EVALUATION_GOAL} de la evaluación final",
+    )
 if evaluated >= EVALUATION_GOAL:
     st.success("¡Meta cumplida! Puedes revisar y corregir, o seguir etiquetando.")
 
@@ -60,6 +80,8 @@ row = sample.loc[pos]
 previous, status = None, ""
 if done[pos]:
     previous, status = labels.loc[row["review_id"]], " · ya etiquetada"
+elif in_review[pos]:
+    status = " · repaso, responde desde cero"
 elif row["review_id"] in round1.index:
     previous, status = round1.loc[row["review_id"]], " · tu respuesta anterior, para revisar"
 
@@ -95,7 +117,8 @@ if submitted:
     if sentiment is None:
         st.warning("Elige un sentimiento antes de guardar.")
     else:
-        save_label(row["review_id"], sentiment, topics, unsure)
+        path = GOLD_LABELS_REVIEW_PATH if in_review[pos] else GOLD_LABELS_PATH
+        save_label(row["review_id"], sentiment, topics, unsure, path)
         done[pos] = True
         st.session_state.pos = next_pending(pos)
         st.rerun()

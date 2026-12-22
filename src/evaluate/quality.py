@@ -8,8 +8,20 @@ import pandas as pd
 
 from src.classify.llm import MODELS
 from src.classify.llm_classifier import cost_summary, read_jsonl, results_path, usage_path
-from src.config import BASELINE_PREDICTIONS_PATH, GOLD_SAMPLE_PATH
-from src.evaluate.compare import compare, load_gold, topic_report
+from src.config import (
+    BASELINE_PREDICTIONS_PATH,
+    GOLD_LABELS_FIRST_PASS_PATH,
+    GOLD_LABELS_REVIEW_PATH,
+    GOLD_SAMPLE_PATH,
+)
+from src.evaluate.compare import (
+    compare,
+    load_gold,
+    rater_consistency,
+    topic_f1_interval,
+    topic_report,
+)
+from src.evaluate.labels import load_labels
 
 MODEL = "flash-lite"  # el que clasificó las quejas
 BASELINE, LLM = "Línea base", "Gemini"
@@ -28,18 +40,31 @@ def star_agreement(sample: pd.DataFrame, predictions: dict[str, pd.Series]) -> p
 
 
 def manual_evaluation(gold: pd.DataFrame, baseline: pd.DataFrame, llm: pd.DataFrame) -> pd.DataFrame:
-    """F1 de sentimiento de los dos modelos y resultado del LLM en cada problema."""
+    """Aciertos de sentimiento de los dos modelos y resultado del LLM en cada problema."""
     table = compare(gold, baseline, {LLM: llm}).rename(index={"línea base": BASELINE})
     rows = [
-        ["manual", model, "sentimiento", r["sentimiento_f1"], r["ic95_bajo"], r["ic95_alto"], r["reseñas"]]
+        ["manual", model, "sentimiento", r["aciertos"], r["aciertos_bajo"], r["aciertos_alto"], r["reseñas"]]
         for model, r in table.iterrows()
     ]
     both = gold.merge(llm, on="review_id", suffixes=("", "_llm"))
-    report = topic_report(both["topics"].tolist(), both["topics_llm"].tolist())
+    true, predicted = both["topics"].tolist(), both["topics_llm"].tolist()
+    report = topic_report(true, predicted)
+    low, high = topic_f1_interval(true, predicted)
     for topic, r in report.iterrows():
         for measure in ("precision", "recall", "f1"):
-            rows.append([f"problema:{measure}", LLM, topic, r[measure], None, None, r["reseñas"]])
+            limits = (low, high) if (topic, measure) == ("global (micro)", "f1") else (None, None)
+            rows.append([f"problema:{measure}", LLM, topic, r[measure], *limits, r["reseñas"]])
     return pd.DataFrame(rows, columns=COLUMNS)
+
+
+def person_consistency(first: pd.DataFrame, second: pd.DataFrame) -> pd.DataFrame:
+    """Acuerdo de la persona consigo misma, para comparar con el del modelo."""
+    r = rater_consistency(first, second)
+    n = r["reseñas"]
+    return pd.DataFrame([
+        ["consistencia", "Persona", "sentimiento", r["sentimiento_iguales"], None, None, n],
+        ["consistencia", "Persona", "problemas_f1", r["problemas_f1"], r["ic95_bajo"], r["ic95_alto"], n],
+    ], columns=COLUMNS)
 
 
 def build_quality() -> pd.DataFrame:
@@ -61,5 +86,8 @@ def build_quality() -> pd.DataFrame:
     ]
     if len(gold) >= MIN_LABELS:
         parts.append(manual_evaluation(gold, baseline, llm))
+        first, second = load_labels(GOLD_LABELS_FIRST_PASS_PATH), load_labels(GOLD_LABELS_REVIEW_PATH)
+        if len(second) >= MIN_LABELS:
+            parts.append(person_consistency(first, second))
     numbers = dict.fromkeys(["valor", "bajo", "alto", "n"], float)
     return pd.concat([part.astype(numbers) for part in parts], ignore_index=True)

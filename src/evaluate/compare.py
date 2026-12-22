@@ -7,6 +7,7 @@ Uso:
 
 import argparse
 
+import numpy as np
 import pandas as pd
 from sklearn.metrics import f1_score, precision_recall_fscore_support
 from sklearn.preprocessing import MultiLabelBinarizer
@@ -15,18 +16,41 @@ from src.classify.llm import MODELS
 from src.classify.llm_classifier import cost_summary, read_jsonl, results_path, usage_path
 from src.classify.taxonomy import TAXONOMY
 from src.config import BASELINE_PREDICTIONS_PATH, GOLD_SAMPLE_PATH
-from src.evaluate.labels import load_labels
+from src.evaluate.labels import final_labels
 from src.evaluate.metrics import SENTIMENTS, macro_f1_interval
+
+
+def split_topics(topics: pd.Series) -> pd.Series:
+    return topics.map(lambda t: [x for x in str(t).split(";") if x])
+
+
+def rater_consistency(first: pd.DataFrame, second: pd.DataFrame) -> dict:
+    """Cuánto coincide una persona consigo misma al etiquetar dos veces las mismas reseñas.
+
+    Es la referencia para leer el resultado del modelo: con etiquetas que cambian de una ronda a
+    otra, ningún modelo puede acercarse a 1.
+    """
+    both = first.merge(second, on="review_id", suffixes=("_1", "_2"))
+    topics = [split_topics(both[c]).tolist() for c in ("topics_1", "topics_2")]
+    low, high = topic_f1_interval(*topics)
+    return {
+        "reseñas": len(both),
+        "sentimiento_iguales": (both["sentiment_1"] == both["sentiment_2"]).mean(),
+        "problemas_iguales": sum(set(a) == set(b) for a, b in zip(*topics, strict=True)) / len(both),
+        "problemas_f1": topic_report(*topics).loc["global (micro)", "f1"],
+        "ic95_bajo": low,
+        "ic95_alto": high,
+    }
 
 
 def load_gold(phase: str = "evaluacion") -> pd.DataFrame:
     """Reseñas de esa fase ya etiquetadas a mano, con su peso y los problemas como lista."""
     sample = pd.read_csv(GOLD_SAMPLE_PATH)
     population = sample.groupby("stratum")["weight"].sum()
-    gold = sample[sample["phase"] == phase].merge(load_labels(), on="review_id")
+    gold = sample[sample["phase"] == phase].merge(final_labels(), on="review_id")
     # El peso se reparte entre las que están etiquetadas de cada grupo
     gold["weight"] = gold["stratum"].map(population / gold["stratum"].value_counts())
-    gold["topics"] = gold["topics"].map(lambda t: [x for x in str(t).split(";") if x])
+    gold["topics"] = split_topics(gold["topics"])
     return gold
 
 
@@ -42,11 +66,38 @@ def topic_report(true: list[list[str]], predicted: list[list[str]]) -> pd.DataFr
     return out
 
 
+def topic_f1_interval(
+    true: list[list[str]], predicted: list[list[str]], n_boot: int = 1000, seed: int = 42
+) -> tuple[float, float]:
+    """Intervalo del 95 % del F1 global de problemas, remuestreando las reseñas."""
+    encoder = MultiLabelBinarizer(classes=list(TAXONOMY)).fit([])
+    y_true, y_pred = encoder.transform(true), encoder.transform(predicted)
+    hits = (y_true * y_pred).sum(axis=1)
+    marked = y_true.sum(axis=1) + y_pred.sum(axis=1)
+    picks = np.random.default_rng(seed).integers(0, len(hits), (n_boot, len(hits)))
+    scores = 2 * hits[picks].sum(axis=1) / np.maximum(marked[picks].sum(axis=1), 1)
+    low, high = np.quantile(scores, [0.025, 0.975])
+    return float(low), float(high)
+
+
+def mean_interval(values, n_boot: int = 2000, seed: int = 42) -> tuple[float, float]:
+    """Intervalo del 95 % de una media, remuestreando las reseñas."""
+    values = np.asarray(values, dtype=float)
+    picks = np.random.default_rng(seed).integers(0, len(values), (n_boot, len(values)))
+    low, high = np.quantile(values[picks].mean(axis=1), [0.025, 0.975])
+    return float(low), float(high)
+
+
 def sentiment_scores(true: pd.Series, predicted: pd.Series, weight: pd.Series) -> dict:
     low, high = macro_f1_interval(true, predicted)
+    hits = true.to_numpy() == predicted.to_numpy()
+    hits_low, hits_high = mean_interval(hits)
     f1 = {"labels": SENTIMENTS, "average": "macro", "zero_division": 0}
     return {
         "reseñas": len(true),
+        "aciertos": hits.mean(),
+        "aciertos_bajo": hits_low,
+        "aciertos_alto": hits_high,
         "sentimiento_f1": f1_score(true, predicted, **f1),
         "ic95_bajo": low,
         "ic95_alto": high,

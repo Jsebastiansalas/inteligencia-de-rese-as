@@ -27,29 +27,49 @@ else:
     st.subheader("Frente a las etiquetas hechas a mano")
     columns = st.columns(len(manual) + 1)
     for column, (model, row) in zip(columns, manual.iterrows(), strict=False):
-        column.metric(f"Sentimiento · {model}", number(row["valor"], 2), border=True)
-        column.caption(f"Entre {number(row['bajo'], 2)} y {number(row['alto'], 2)}")
+        column.metric("Sentimiento", percent(row["valor"], 0), border=True)
+        column.caption(f"{model}: entre {percent(row['bajo'], 0)} y {percent(row['alto'], 0)}")
     problems = quality[quality["seccion"].str.startswith("problema:")].pivot(
         index="medida", columns="seccion", values="valor"
     )
     counts = quality[quality["seccion"] == "problema:f1"].set_index("medida")["n"]
     columns[-1].metric(
-        "Problemas · Gemini", number(problems.loc["global (micro)", "problema:f1"], 2), border=True
+        "Problemas (F1)", number(problems.loc["global (micro)", "problema:f1"], 2), border=True
     )
+    overall = quality[(quality["seccion"] == "problema:f1") & (quality["medida"] == "global (micro)")].iloc[0]
+    columns[-1].caption(f"Gemini: entre {number(overall['bajo'], 2)} y {number(overall['alto'], 2)}")
     st.caption(
-        f"F1 sobre {int(manual['n'].iloc[0])} reseñas: 0 es lo peor y 1 es perfecto. El rango tiene en "
-        "cuenta que son pocas. La línea base no detecta problemas."
+        f"Sobre {int(manual['n'].iloc[0])} reseñas. **Sentimiento:** en cuántas coincide con la etiqueta. "
+        "**F1:** 0 es lo peor y 1 es perfecto. El rango tiene en cuenta que son pocas. La línea base no "
+        "detecta problemas."
     )
     st.dataframe(
         pd.DataFrame({
             "Problema": [name for name, _ in TAXONOMY.values()],
             "Reseñas": [int(counts[key]) for key in TAXONOMY],
-            "Aciertos entre los que marca": [percent(problems.loc[k, "problema:precision"], 0) for k in TAXONOMY],
-            "Detecta de los que hay": [percent(problems.loc[k, "problema:recall"], 0) for k in TAXONOMY],
+            "Acierta": [percent(problems.loc[k, "problema:precision"], 0) for k in TAXONOMY],
+            "Detecta": [
+                percent(problems.loc[k, "problema:recall"], 0) if counts[k] else "—" for k in TAXONOMY
+            ],
         }),
         hide_index=True,
     )
-    st.caption("Con pocas reseñas de un problema, su porcentaje es solo orientativo.")
+    st.caption(
+        "**Acierta:** de las veces que marca el problema, en cuántas coincide con la etiqueta. **Detecta:** "
+        "de las reseñas que lo tienen, cuántas encuentra. Con pocas reseñas de un problema, su porcentaje es "
+        "solo orientativo."
+    )
+    person = quality[quality["seccion"] == "consistencia"].set_index("medida")
+    if not person.empty:
+        f1 = person.loc["problemas_f1"]
+        st.info(
+            f"**Clasificar los problemas también es difícil para una persona.** La misma persona etiquetó "
+            f"{int(f1['n'])} reseñas dos veces, sin ver sus respuestas anteriores, y solo coincidió consigo "
+            f"misma con un F1 de {number(f1['valor'], 2)}. El resultado de Gemini se debe leer frente a esa "
+            f"cifra, no frente a 1. En sentimiento, repitió la respuesta en el "
+            f"{percent(person.loc['sentimiento', 'valor'], 0)}.",
+            icon=":material/group:",
+        )
 
 st.subheader("Frente a las estrellas")
 stars = quality[quality["seccion"] == "estrellas"]

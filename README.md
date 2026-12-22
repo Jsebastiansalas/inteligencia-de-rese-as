@@ -37,8 +37,21 @@ Gemini lee cada queja y devuelve sus problemas, la gravedad y un resumen en espa
 - **Lo que escriben los clientes coincide con los datos de entrega:** el 79 % de los "no recibido" son
   pedidos que no llegaron a tiempo, frente al 6 % de los "producto equivocado".
 
-⚠️ **Resultado preliminar.** Sale de una muestra al azar de 8.350 de las 14.445 quejas, y falta medir con
-etiquetas manuales cuánto acierta el modelo.
+⚠️ **Resultado orientativo.** Sale de una muestra al azar de 8.350 de las 14.445 quejas, y el modelo no siempre
+acierta (ver la sección siguiente).
+
+## Cuánto acierta el modelo
+
+Comparado con 52 reseñas etiquetadas a mano que no se usaron para ajustar el prompt:
+
+| | Línea base | Gemini | La persona consigo misma |
+|---|---|---|---|
+| Aciertos en sentimiento | 65 % (52–79) | **85 %** (75–94) | 94 % |
+| F1 al detectar problemas | no los detecta | **0,54** (0,43–0,64) | 0,60 (0,48–0,72) |
+
+Entre paréntesis, el intervalo del 95 %. La última columna compara dos rondas de etiquetas de la misma persona,
+hechas a ciegas. **Separar los problemas es difícil también para quien etiqueta**, así que el 0,54 se lee frente a
+0,60, no frente a 1. Detalle en [04_llm_evaluation](notebooks/04_llm_evaluation.ipynb).
 
 ## Cómo funciona
 
@@ -61,6 +74,7 @@ flowchart LR
 | Línea base | F1 macro de **0,68** en 8.428 reseñas de prueba; predecir siempre "positivo" da 0,26 | [02_baseline](notebooks/02_baseline.ipynb) |
 | Temas | 49 grupos de quejas, resumidos en 7 categorías; de ellas sale la lista de problemas que usa el LLM | [03_topic_discovery](notebooks/03_topic_discovery.ipynb) |
 | LLM | Respuestas con formato validado, resultados guardados para no pagar dos veces y prompt con las mismas reglas que el etiquetado manual | [src/classify](src/classify) |
+| Evaluación | Comparación con etiquetas manuales, márgenes de error y costo de dos modelos de Gemini | [04_llm_evaluation](notebooks/04_llm_evaluation.ipynb) |
 | Negocio | Regresión con controles de categoría, estado, mes, precio y flete | [05_business_insights](notebooks/05_business_insights.ipynb) |
 
 **Costo del LLM:** unos 0,18 USD por cada 1.000 reseñas con `gemini-3.5-flash-lite`, a precios de diciembre
@@ -79,8 +93,8 @@ y revisadas después una por una.
 
 ## Limitaciones y próximos pasos
 
-- **Falta la precisión del LLM.** El conjunto de prueba ya está preparado; falta completar 100 etiquetas a
-  mano para compararlo con la línea base. Las estrellas no bastan como referencia: en las reseñas de 3
+- **La evaluación del LLM es pequeña.** Son 52 reseñas etiquetadas por una sola persona. El siguiente paso es
+  que dos personas etiqueten las mismas y acuerden las diferencias. Las estrellas no bastan como referencia: en las reseñas de 3
   estrellas, el texto suele ser una queja o un elogio claro.
 - **Falta clasificar el resto de las quejas.** Los porcentajes por problema pueden cambiar un poco.
 - **No prueba causa y efecto.** Los pedidos se compararon con otros parecidos, pero puede haber diferencias
