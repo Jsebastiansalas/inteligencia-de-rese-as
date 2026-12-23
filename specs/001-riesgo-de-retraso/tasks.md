@@ -113,13 +113,15 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 - **Hace:** compara reglas y modelos con los meses de desarrollo y aplica la primera puerta
 - **Termina cuando:** `METHOD` está escrito y guardado en un commit, con el motivo en `decisions.md`
 
-### [ ] Tarea 7: abrir los meses reservados (R6, R10, R11, R22, A9)
+### [x] Tarea 7: abrir los meses reservados (R6, R10, R11, R22, A9)
 
 - **Agrega:** comando `reserve` en `src/risk/run.py`
 - **Prueba:** `test_reserve_refuses_a_different_choice`: con otra huella guardada, termina con error y no escribe nada
 - **Hace:** compara el método elegido con `regla_compra` en una ejecución, el resultado de la puerta en `decisions.md` y una segunda ejecución idéntica para A9
 
 > **PAUSA.** Te enseño el resultado, sea cual sea. Si no pasa, se salta a la tarea 11.
+>
+> **Resultado:** no pasa. Ver [decisions.md](decisions.md). La fase 2 no se hace, salvo que cambie la especificación.
 
 ## Fase 2: página y simulador, solo si se supera la segunda puerta
 

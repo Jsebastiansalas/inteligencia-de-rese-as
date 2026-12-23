@@ -86,3 +86,41 @@ Parte de los fallos detectados al atender el 10 % de los pedidos:
   empatan, por los fallos recientes de su ruta.
 - **Indicio para la segunda puerta:** la regla detecta 9,4 puntos más que decidir al comprar (IC 95 %: 3,3 a 16,5) y gana
   en 4 de los 5 meses. Es optimista, porque la idea salió de estos mismos meses. En febrero de 2018 pierde por 5,5.
+
+### Resultado con los meses reservados
+
+Abiertos una sola vez, el 23 de diciembre de 2026, con el método ya fijado en el commit `0471f99`. Son 39.713 pedidos y
+1.657 fallos. Una segunda ejecución dio exactamente lo mismo (A9). Fallos detectados al atender el 10 %:
+
+| Mes | Fallos | Azar | Regla de la compra | **Regla plazo (elegida)** | Regresión (informativa) |
+|---|---|---|---|---|---|
+| 2018-03 | 817 | 10,2 % | 28,8 % | 20,6 % | 27,3 % |
+| 2018-04 | 261 | 10,2 % | 19,5 % | 26,1 % | 32,2 % |
+| 2018-05 | 229 | 10,2 % | 12,7 % | 38,0 % | 34,5 % |
+| 2018-06 | 83 | 10,2 % | 20,5 % | 30,1 % | 41,0 % |
+| 2018-07 | 140 | 10,2 % | 18,6 % | 30,0 % | 30,7 % |
+| 2018-08 | 127 | 10,2 % | 13,4 % | 36,2 % | 41,7 % |
+| **Total** | **1.657** | **10,2 %** | **22,6 %** | **26,3 %** | **31,1 %** |
+
+**Segunda puerta, ¿sirve esperar? No se supera.**
+
+| Condición de R10 | Resultado | ¿Cumple? |
+|---|---|---|
+| Al menos 5 puntos más | 3,7 puntos | No |
+| Intervalo del 95 % por encima de 0 | -3,1 a 13,1 | No |
+| Gana en al menos 4 meses | 5 de 6 | Sí |
+
+Por R11 no se crea la página ni el simulador.
+
+**Por qué falla.** Marzo de 2018 reúne la mitad de los fallos (817 de 1.657) y ahí la regla elegida pierde por 8,2
+puntos. Encaja con el límite ya escrito en la especificación: en una crisis del transporte, el problema aparece después
+de despachar.
+
+**Lo que se vio después de abrir, que ya no decide nada:**
+
+- Sin marzo, la regla elegida detecta el 31,9 % y la de la compra, el 16,7 %. Quitar el mes malo tras verlo no vale
+  como prueba.
+- La regresión supera a la regla de la compra por 8,5 puntos (IC 95 %: 2,7 a 16,2) y a la regla elegida por 4,8
+  (IC 95 %: 1,8 a 7,1). Quedó descartada en la primera puerta. Elegirla ahora sería escoger al ganador mirando la prueba
+  final. Es una hipótesis para datos nuevos, no un resultado.
+- En estos datos ya no quedan meses limpios para comprobarla.
