@@ -71,12 +71,12 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
   - `test_interval_of_identical_scores_is_zero`
   - `test_gate_needs_the_three_conditions` (A5): tres casos, cada uno incumple solo una
 
-### [ ] Tarea 6: elegir con los meses de desarrollo (R6, R7)
+### [x] Tarea 6: elegir con los meses de desarrollo (R6, R7)
 
 - **Crea:** `src/risk/run.py` (comando `develop`), `specs/001-riesgo-de-retraso/decisions.md`
 - **Hace:** compara las tres reglas y los dos modelos de octubre de 2017 a febrero de 2018, y anota cada variante
 - **Prueba:** `test_develop_never_reads_reserved_months`: el comando falla si recibe un mes de marzo a agosto de 2018
-- **Termina cuando:** `CHOICE = {"modelo": ..., "regla": ...}` está escrito y guardado en un commit
+- **Resultado:** ningún modelo supera a la regla. Ver [decisions.md](decisions.md); la tarea 7 queda en pausa
 
 ### [ ] Tarea 7: abrir los meses reservados (R6, R10, R11, R22, A9)
 

@@ -1,0 +1,64 @@
+# Decisiones y resultados 001: pedidos en riesgo de retraso
+
+Cuaderno de la búsqueda del modelo. Las variantes se escriben aquí antes de probarlas, y se anotan todas.
+
+## Meses de desarrollo: octubre de 2017 a febrero de 2018
+
+31.396 pedidos y 1.854 fallos: 1.361 llegaron tarde y 493 nunca llegaron.
+
+### Punto de partida
+
+Parte de los fallos detectados al atender cada día el 10 % de los pedidos. Al azar sería el 10,2 %.
+
+| Candidato | Total | Llegó tarde | Nunca llegó |
+|---|---|---|---|
+| Regla estado | 22,0 % | 24,5 % | 15,0 % |
+| **Regla ruta** | **22,8 %** | 24,7 % | 17,6 % |
+| Regla vendedor | 13,6 % | 13,7 % | 13,4 % |
+| Regresión logística | 22,0 % | 23,6 % | 17,4 % |
+| Árboles potenciados | 18,4 % | 19,6 % | 15,0 % |
+
+- **El rival es la regla de la ruta.** Ningún modelo la supera: la regresión queda 0,9 puntos por debajo (IC 95 %:
+  -2,8 a 1,5) y los árboles, 4,4 (IC 95 %: -8,5 a -0,8).
+- **Por qué:** casi toda la señal es geográfica (fallos recientes del estado y de la ruta), y la regla ya la usa. El
+  resto de las variables separa poco y los árboles las sobreaprovechan.
+
+### Las cinco variantes permitidas
+
+Escritas antes de ver sus resultados:
+
+| # | Cambio | Motivo |
+|---|---|---|
+| V1 | Regresión solo con las variables que distinguen pedidos del mismo día: fallos y atraso de estado y ruta, fallos y despacho del vendedor, distancia, flete y plazo | Quitar ruido |
+| V2 | V1 más los fallos y el atraso de la zona postal del cliente (tres primeras cifras) | Geografía más fina que el estado |
+| V3 | Dos regresiones con las variables de V2, una para los que llegan tarde y otra para los que nunca llegan, sumando sus riesgos | Son problemas con causas distintas |
+| V4 | Árboles pequeños con las variables de V2, obligados a que más fallos recientes nunca bajen el riesgo | Conservar las combinaciones sin tanto ruido |
+| V5 | Media del puesto diario de la mejor regresión y de V4 | Dos modelos distintos suelen compensar sus errores |
+
+### Resultado de las variantes
+
+Fallos detectados al atender el 10 %, y diferencia con la regla de la ruta (22,8 %):
+
+| # | Total | Llegó tarde | Nunca llegó | Diferencia (IC 95 %) | Meses ganados |
+|---|---|---|---|---|---|
+| V1 | 21,8 % | 23,4 % | 17,6 % | -1,0 (-2,7 a 1,5) | 2 de 5 |
+| V2 | 20,7 % | 22,5 % | 15,8 % | -2,1 (-4,0 a 0,8) | 2 de 5 |
+| V3 | 22,2 % | 24,0 % | 17,2 % | -0,6 (-2,7 a 2,4) | 2 de 5 |
+| V4 | 18,5 % | 19,8 % | 14,8 % | -4,3 (-6,7 a -1,3) | 0 de 5 |
+| V5 | 20,4 % | 22,0 % | 15,8 % | -2,4 (-4,9 a 0,7) | 2 de 5 |
+
+**Conclusión:** con lo que se sabe el día de la compra, ningún modelo probado supera a una regla simple. Se agotaron
+las cinco variantes y no se prueban más.
+
+**Los meses reservados siguen cerrados.** Solo sirven limpios una vez, y ningún candidato justifica gastarlos. La
+tarea 7 queda en pausa hasta decidir cómo seguir.
+
+### Observación para decidir: mirar el pedido una semana después
+
+Medido solo en los mismos meses y sin modelo. A los 7 días de la compra, el 12,2 % de los pedidos seguía sin salir
+del vendedor. Falló el 17,4 % de ellos, y reúnen el 35,9 % de todos los fallos. Aún faltaban 20 días (mediana) para
+la fecha prometida.
+
+Es una exploración, no una prueba: atiende más pedidos que el 10 % de la regla y se vio después de saber que los
+modelos fallaban. En febrero de 2018 reunió solo el 23,4 % de los fallos. Usarla exige cambiar en la especificación
+el momento de la decisión, el requisito R2 y la regla rival.
