@@ -1,3 +1,4 @@
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -25,8 +26,9 @@ weight = complaints["peso"].iloc[0]
 header("De qué se quejan los clientes", "Los problemas que cuentan en sus reseñas, por orden de prioridad.")
 st.caption(
     f"**Resultados orientativos.** Gemini clasificó {number(len(complaints))} quejas, una muestra al "
-    f"azar de {number(len(complaints) * weight)}. El modelo no siempre acierta: mira la página Calidad del modelo."
+    f"azar de {number(len(complaints) * weight)}. El modelo no siempre acierta."
 )
+st.page_link("views/quality.py", label="Ver cuánto acierta el modelo")
 
 a, b = st.columns(2)
 states = a.multiselect("Estado del cliente", sorted(cube["estado"].unique()), placeholder="Todos")
@@ -42,18 +44,18 @@ if len(complaints) < MIN_COMPLAINTS:
 ranking = rank_problems(complaints).set_index("problema")
 first = ranking.index[0]
 facts([
-    ("Quejas analizadas", number(len(complaints)), "con los filtros elegidos"),
     ("Problema prioritario", first, f"está en el {percent(ranking['cuota'].iloc[0], 0)} de las quejas"),
+    ("Quejas analizadas", number(len(complaints)), "con los filtros elegidos"),
     ("Quejas con varios problemas", percent((complaints["topics"].map(len) > 1).mean(), 0), "cuentan dos o más"),
 ])
 
 left, right = st.columns(2, gap="medium")
 with left, panel("share", stretch=True):
-    st.subheader("Qué parte de las quejas menciona cada problema", anchor=False)
+    st.header("Qué parte de las quejas menciona cada problema", anchor=False)
     share = ranking.rename(columns={"cuota": "tasa", "quejas": "reseñas"})
     show(bars(share, 380, horizontal=True, what="de las quejas", bad=(first,)))
 with right, panel("late", stretch=True):
-    st.subheader("Cuántos de esos pedidos no llegaron a tiempo", anchor=False)
+    st.header("Cuántos de esos pedidos no llegaron a tiempo", anchor=False)
     late = ranking.rename(columns={"no_a_tiempo": "tasa", "quejas": "reseñas"})
     show(bars(late, 380, horizontal=True, what="no llegó a tiempo"))
 st.caption(
@@ -63,7 +65,7 @@ st.caption(
 )
 
 with panel("trend"):
-    st.subheader("Cómo evoluciona cada problema", anchor=False)
+    st.header("Cómo evoluciona cada problema", anchor=False)
     # En orden fijo: si dependiera de los filtros, la selección se perdería al cambiarlos
     names = {name: topic for topic, (name, _) in TAXONOMY.items()}
     chosen = st.multiselect(
@@ -72,13 +74,15 @@ with panel("trend"):
     if chosen:
         weekly = cube.groupby("semana")["reseñas"].sum()
         fig = go.Figure()
-        for name, color in zip(chosen, SERIES, strict=False):
+        data = {}
+        for name, (color, dash, symbol) in zip(chosen, SERIES, strict=False):
             rate = rate_over_time(complaints, weekly, names[name])
             rate = rate[rate["total"] >= 1000]
             labels = [f"T{p.quarter} {p.year}" for p in rate.index]
+            data[name] = pd.Series([number(v, 1) for v in rate["tasa"]], index=labels)
             fig.add_scatter(
                 x=labels, y=rate["tasa"], name=name, mode="lines+markers",
-                line={"color": color, "width": 2.5}, marker={"size": 8},
+                line={"color": color, "width": 2.5, "dash": dash}, marker={"size": 10, "symbol": symbol},
                 error_y={"array": rate["margen"].fillna(0), "color": color, "thickness": 1, "width": 3},
                 hovertemplate="%{y:.1f} por cada 100 reseñas",
             )
@@ -86,12 +90,12 @@ with panel("trend"):
             style(fig, 380, hovermode="x unified", showlegend=True, legend=LEGEND)
             fig.update_xaxes(showgrid=False)
             fig.update_yaxes(rangemode="tozero", title={"text": "Quejas por cada 100 reseñas", "standoff": 15})
-            show(fig)
+            show(fig, pd.DataFrame(data).rename_axis("Trimestre"))
             st.caption("Las barras verticales son el margen de error por trabajar con una muestra.")
         else:
             st.info("Ningún trimestre tiene 1.000 reseñas con estos filtros.")
 
-st.subheader("Todas las cifras", anchor=False)
+st.header("Todas las cifras", anchor=False)
 table = ranking[["quejas", "cuota", "margen", "gravedad", "no_a_tiempo"]].reset_index()
 table[["cuota", "margen", "no_a_tiempo"]] *= 100
 column = st.column_config.NumberColumn

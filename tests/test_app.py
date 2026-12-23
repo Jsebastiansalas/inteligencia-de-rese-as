@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -22,15 +23,19 @@ def test_pages_load_without_errors(view):
     assert app.title[0].value
 
 
+def what_if(app):
+    return next(re.search(r"<strong>(.*?)</strong>", h.proto.body)[1] for h in app.get("html") if "<strong>" in h.proto.body)
+
+
 def test_what_if_starts_from_current_rate():
     app = testing.AppTest.from_file(DASHBOARD, default_timeout=60).run()
     for slider in app.slider:
         slider.set_value(0)
     app.run()
     assert not app.exception
-    assert app.metric[4].value == "12,7 %"
+    assert what_if(app) == "12,7 %"
     app.slider[0].set_value(100).run()
-    assert app.metric[4].value == "10,8 %"
+    assert what_if(app) == "10,8 %"
 
 
 def test_delivery_filters_handle_too_few_reviews():
@@ -102,7 +107,7 @@ def test_chosen_problems_survive_a_filter_change():
 def test_problems_page_filters():
     app = testing.AppTest.from_file(DASHBOARD, default_timeout=60).run()
     app.switch_page("views/problems.py").run()
-    assert app.metric[1].value == "No recibido"
+    assert app.metric[0].value == "No recibido"
     app.multiselect[0].set_value(["SP"]).run()
     assert not app.exception and len(app.metric) == 3
     app.multiselect[0].set_value(["RR"]).run()
@@ -138,3 +143,16 @@ def test_examples_exclude_test_reviews_and_personal_data():
     examples = build_examples(sample, pd.Series(texts * 5), exclude={"d"})
     assert examples["text"].tolist() == [texts[0], texts[2]]
     assert "review_id" not in examples
+
+
+def test_explorer_changes_page_and_escapes_customer_text(monkeypatch):
+    examples = pd.read_parquet(ROOT / "app" / "data" / "examples.parquet")
+    examples["text"] = examples["summary_es"] = "<script>alert(1)</script>"
+    real = common.load
+    monkeypatch.setattr(common, "load", lambda name: examples if name == "examples" else real(name))
+    app = testing.AppTest.from_file(DASHBOARD, default_timeout=60).run()
+    app.switch_page("views/explorer.py").run()
+    app.number_input[0].set_value(2).run()
+    assert not app.exception and "página 2 de" in app.caption[1].value
+    cards = next(h.proto.body for h in app.get("html") if "review" in h.proto.body and "<article" in h.proto.body)
+    assert "&lt;script&gt;" in cards and "<script" not in cards

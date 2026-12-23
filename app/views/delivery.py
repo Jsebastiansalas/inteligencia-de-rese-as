@@ -4,8 +4,8 @@ import streamlit as st
 
 from app.common import (
     DELIVERY_ORDER,
+    INK,
     INK_SOFT,
-    TEAL,
     bars,
     facts,
     header,
@@ -14,6 +14,7 @@ from app.common import (
     number,
     panel,
     percent,
+    rate_table,
     rates,
     show,
     style,
@@ -35,6 +36,8 @@ categories = c.multiselect("Categoría", sorted(cube["categoria"].unique()), pla
 
 if len(dates) == 2:
     cube = cube[cube["fecha"].dt.date.between(*dates)]
+else:
+    st.info("Elige también la fecha final. Mientras tanto se muestran todas las fechas.")
 if states:
     cube = cube[cube["estado"].isin(states)]
 if categories:
@@ -45,16 +48,17 @@ if cube.empty:
 
 total, share = cube["reseñas"].sum(), late_share(cube)
 facts([
-    ("Reseñas", number(total), "con los filtros elegidos"),
-    ("Malas reseñas", percent(cube["malas"].sum() / total), "con 1 o 2 estrellas"),
+    ("Malas reseñas", percent(cube["malas"].sum() / total), "contando los pedidos que no llegaron"),
     ("Entregados tarde", "sin datos" if pd.isna(share) else percent(share), "de los que llegaron"),
+    ("Reseñas", number(total), "con los filtros elegidos"),
 ])
 
 with panel("delivery"):
-    st.subheader("Porcentaje de malas reseñas según cómo llegó el pedido", anchor=False)
+    st.header("Porcentaje de malas reseñas según cómo llegó el pedido", anchor=False)
     by_delivery = rates(cube, "entrega")
     groups = [g for g in DELIVERY_ORDER if g in by_delivery.index]
-    show(bars(by_delivery.loc[groups], 300, bad=tuple(DELIVERY_ORDER[1:])))
+    by_delivery = by_delivery.loc[groups]
+    show(bars(by_delivery, 230, horizontal=True, bad=tuple(DELIVERY_ORDER[1:])), rate_table(by_delivery, "Entrega"))
 
 by_state = rates(cube, "estado")
 by_state["tarde"] = pd.Series({state: late_share(group) for state, group in cube.groupby("estado")})
@@ -62,7 +66,7 @@ by_state = by_state[by_state["reseñas"] >= MIN_REVIEWS]
 
 left, right = st.columns(2, gap="medium")
 with left, panel("states", stretch=True):
-    st.subheader("¿Los estados con más retrasos tienen más malas reseñas?", anchor=False)
+    st.header("¿Los estados con más retrasos tienen más malas reseñas?", anchor=False)
     if by_state.empty:
         st.info(f"Ningún estado tiene {MIN_REVIEWS} reseñas con estos filtros.")
     else:
@@ -72,7 +76,7 @@ with left, panel("states", stretch=True):
             x=by_state["tarde"], y=by_state["tasa"], mode="markers+text", hovertext=by_state.index,
             text=[s if s in named else "" for s in by_state.index],
             textposition="top center", textfont={"color": INK_SOFT, "size": 11},
-            marker={"color": TEAL, "size": 11, "line": {"color": "white", "width": 2}},
+            marker={"color": INK, "size": 11, "line": {"color": "white", "width": 2}},
             customdata=[number(n) for n in by_state["reseñas"]],
             hovertemplate="<b>%{hovertext}</b><br>Tarde: %{x:.1%}<br>Malas: %{y:.1%}<br>"
             "%{customdata} reseñas<extra></extra>",
@@ -80,15 +84,18 @@ with left, panel("states", stretch=True):
         style(fig, 420)
         fig.update_xaxes(title={"text": "Pedidos entregados tarde", "standoff": 15}, tickformat=".0%", rangemode="tozero")
         fig.update_yaxes(title={"text": "Malas reseñas", "standoff": 15}, tickformat=".0%", rangemode="tozero")
-        show(fig)
+        table = by_state.sort_values("tasa", ascending=False)
+        late = ["sin datos" if pd.isna(v) else percent(v) for v in table["tarde"]]
+        show(fig, rate_table(table, "Estado").assign(**{"Entregados tarde": late}))
         st.caption(f"Cada punto es un estado de Brasil con al menos {MIN_REVIEWS} reseñas.")
 
 with right, panel("categories", stretch=True):
-    st.subheader("Categorías con más malas reseñas", anchor=False)
+    st.header("Categorías con más malas reseñas", anchor=False)
     by_category = rates(cube, "categoria").drop("sin categoría", errors="ignore")
     by_category = by_category[by_category["reseñas"] >= MIN_REVIEWS]
     if by_category.empty:
         st.info(f"Ninguna categoría tiene {MIN_REVIEWS} reseñas con estos filtros.")
     else:
-        show(bars(by_category.sort_values("tasa", ascending=False).head(12), 420, horizontal=True))
+        worst = by_category.sort_values("tasa", ascending=False).head(12)
+        show(bars(worst, 420, horizontal=True), rate_table(worst, "Categoría"))
         st.caption(f"Categorías con al menos {MIN_REVIEWS} reseñas (nombres originales en inglés).")

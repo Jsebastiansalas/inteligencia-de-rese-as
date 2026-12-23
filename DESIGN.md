@@ -2,16 +2,25 @@
 
 **Para quién:** responsables de operaciones y de clientes en un e-commerce, y empresas que evalúan el proyecto.
 **Qué deben entender en diez segundos:** qué provoca las malas reseñas y qué arreglar primero.
-**Intensidad:** ENERGY 2 / RHYTHM 2 / MOTION 1. Es una herramienta de trabajo: nada se mueve solo.
+**Idea:** un informe de decisión. Cada página abre con una banda de color y su conclusión o su pregunta.
+**Intensidad:** ENERGY 2 / RHYTHM 3 / MOTION 1. La portada habla fuerte, sus secciones cambian de forma y nada se mueve solo.
 
 | Elemento | Decisión | Motivo |
 |---|---|---|
-| Petróleo `#0E3B3A`, `#007A70`, `#008A75` | Menú, botones y datos | Color sobrio que no usa la mayoría de los dashboards, casi siempre azules |
-| Rojo `#C2402B` | Solo lo que va mal | Quien mira encuentra el problema sin leer la leyenda |
-| Ámbar `#F2B632`, `#C98500` | Página actual y estrellas | Recuerda a la nota que dejan los clientes |
-| Fondo `#F3F6F5`, paneles blancos | Separar gráficas del fondo | Un panel por pregunta, sin cajas dentro de cajas |
-| Letra Archivo | Títulos, textos y cifras | Pensada para titulares y con números claros a cualquier tamaño |
-| Títulos con la conclusión | "Con más de 7 días de retraso, el 79 %…" | La gráfica responde a una pregunta |
-| Estrellas dibujadas | Nota media y cada reseña | Es el lenguaje propio de las reseñas |
+| Salmón `#F9A896` | Solo en la banda de cada página y en el menú | Recuerda a la prensa económica, impresa en papel salmón, y separa la conclusión de los datos |
+| Verde botella `#12302B` | Texto, datos normales y botones | Contraste de 7,5 sobre el salmón y 14 sobre el blanco |
+| Rojo `#B3121D` | Solo lo que va mal | Quien mira encuentra el problema sin leer la leyenda |
+| Terracota `#CF6148` | Solo la segunda línea de una gráfica | Se distingue del verde y no se confunde con el rojo de alarma |
+| Letra Schibsted Grotesk | Títulos, textos y cifras | Se diseñó para un grupo de prensa: titulares compactos y textos fáciles de leer |
+| La curva de la portada | El borde de la banda son los datos de cada mes | Es el dibujo propio del proyecto y sirve de gráfica, no de adorno |
+| Portada en tres decisiones | Primero, después y cada semana, con títulos por prioridad | Quien decide necesita un orden, no una cuadrícula de tarjetas |
+| Líneas gruesas en vez de cajas | Una abre cada bloque de datos | Agrupan sin meter cajas dentro de cajas |
+| Menú arriba, en una línea | Las ocho páginas a la vista | Deja todo el ancho a las gráficas. En el móvil pasa a un panel |
 
-El color nunca va solo: siempre lo acompaña un texto, una cifra o una forma.
+## Reglas
+
+- El color nunca va solo: lo acompañan un texto, una cifra, un trazo o una forma.
+- Cada gráfica tiene cerca una tabla con sus datos, para quien no usa el ratón.
+- Los textos de clientes van marcados como portugués y siempre escapados.
+- El foco del teclado se ve en todos los controles.
+- Los dibujos SVG de la portada se insertan sin limpiar: solo pueden llevar cifras propias, nunca texto de clientes.

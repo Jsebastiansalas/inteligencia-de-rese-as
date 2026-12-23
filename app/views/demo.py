@@ -21,7 +21,7 @@ SPEC = MODELS["flash-lite"]
 SENTIMENT = {
     "negativo": (":material/thumb_down:", "red"),
     "neutro": (":material/thumbs_up_down:", "gray"),
-    "positivo": (":material/thumb_up:", "green"),
+    "positivo": (":material/thumb_up:", "gray"),
 }
 # Inventados: ninguno es de un cliente real
 EXAMPLES = {
@@ -38,7 +38,8 @@ header(
 )
 load_dotenv(ROOT / ".env")
 if not os.getenv("GEMINI_API_KEY"):
-    st.info("La demo no está disponible ahora. En **Reseñas** hay ejemplos ya clasificados.")
+    st.info("La demo no está disponible ahora. Mientras tanto, puedes ver reseñas ya clasificadas.")
+    st.page_link("views/explorer.py", label="Ver las reseñas clasificadas")
     st.stop()
 
 state = st.session_state
@@ -90,6 +91,7 @@ if sent:
 if result := state.get("demo_result"):
     label = result.label
     with panel("result"):
+        st.header("Lo que entendió Gemini", anchor=False)
         st.caption("Reseña")
         st.text(result.text)
         st.caption("Resumen")
@@ -101,7 +103,7 @@ if result := state.get("demo_result"):
         b.caption("Problemas")
         with b.container(horizontal=True):
             for topic in dict.fromkeys(label.topics):
-                st.badge(TAXONOMY[topic][0], color="blue")
+                st.badge(TAXONOMY[topic][0], color="gray")
             if not label.topics:
                 st.badge("Ninguno", color="gray")
         c.caption("Gravedad")
@@ -110,4 +112,5 @@ if result := state.get("demo_result"):
             f"Respondió en {number(result.seconds, 1)} s y costaría {number(result.usd, 5)} USD en el "
             f"nivel de pago ({SPEC.model_id})."
         )
-    st.caption("Puede equivocarse. En la página Calidad del modelo está cuánto acierta.")
+    st.caption("Puede equivocarse.")
+    st.page_link("views/quality.py", label="Ver cuánto acierta el modelo")

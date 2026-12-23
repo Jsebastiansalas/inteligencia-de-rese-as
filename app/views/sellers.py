@@ -2,10 +2,10 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.common import (
-    GRAY,
     INK_SOFT,
     LEGEND,
     RED,
+    SOFT_MARK,
     facts,
     header,
     load,
@@ -40,15 +40,15 @@ if states:
     sellers, flagged = (t[t["estado"].isin(states)] for t in (sellers, flagged))
 
 with panel("map"):
-    st.subheader("Quiénes se alejan de la media", anchor=False)
+    st.header("Quiénes se alejan de la media", anchor=False)
     fig = go.Figure()
-    for name, group, color, size in [
-        ("Dentro de lo normal", sellers[~sellers["destaca"]], GRAY, 7),
-        ("Por revisar", flagged, RED, 11),
+    for name, group, color, size, symbol in [
+        ("Dentro de lo normal", sellers[~sellers["destaca"]], SOFT_MARK, 7, "circle"),
+        ("Por revisar", flagged, RED, 12, "diamond"),
     ]:
         fig.add_scatter(
             x=group["reseñas"], y=group["tasa_ajustada"], name=name, mode="markers",
-            marker={"color": color, "size": size, "line": {"color": "white", "width": 1}},
+            marker={"color": color, "size": size, "symbol": symbol, "line": {"color": "white", "width": 1}},
             customdata=list(zip(group["seller_id"].str[:8], group["estado"], group["negativas"], strict=True)),
             hovertemplate="<b>%{customdata[0]}</b> (%{customdata[1]})<br>%{y:.0%} de malas reseñas<br>"
             "%{customdata[2]} malas de %{x}<extra></extra>",
@@ -61,7 +61,7 @@ with panel("map"):
     show(fig)
     st.caption("Cada punto es un vendedor. Más a la derecha, más reseñas; más arriba, peor valorado.")
 
-st.subheader("La lista, de mayor a menor exceso", anchor=False)
+st.header("La lista, de mayor a menor exceso", anchor=False)
 table = sellers if everyone else flagged
 rate_columns = ["tasa_ajustada", "tasa_a_tiempo", "tasa_tarde"]
 view = table[["seller_id", "estado", "reseñas", "negativas", "exceso", *rate_columns]].copy()

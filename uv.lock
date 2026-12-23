@@ -2551,7 +2551,7 @@ requires-dist = [
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "sentence-transformers", marker = "extra == 'nlp'", specifier = ">=3.0" },
     { name = "statsmodels", marker = "extra == 'app'", specifier = ">=0.14" },
-    { name = "streamlit", marker = "extra == 'app'", specifier = ">=1.40" },
+    { name = "streamlit", marker = "extra == 'app'", specifier = ">=1.68" },
 ]
 provides-extras = ["nlp", "llm", "app"]
 

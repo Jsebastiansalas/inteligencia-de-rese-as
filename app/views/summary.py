@@ -1,106 +1,135 @@
-import plotly.graph_objects as go
+from html import escape
+
+import pandas as pd
 import streamlit as st
 
+from app import graphics
 from app.common import (
     DELIVERY_ORDER,
     LATE,
-    RED,
-    TEAL,
-    bars,
-    facts,
     header,
-    late_share,
     load,
+    month_name,
     number,
-    panel,
     percent,
+    quote,
     rates,
-    show,
-    stars,
-    style,
+    star_html,
     worst_streaks,
 )
 
 MIN_REVIEWS = 1000  # los primeros meses tienen muy pocas
-MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+HALVES = [1, 0.85]
 
 cube, sellers, effects = load("cube"), load("sellers"), load("effects")
-total = cube["reseñas"].sum()
+total, share_bad = cube["reseñas"].sum(), cube["malas"].sum() / cube["reseñas"].sum()
 flagged = sellers[sellers["destaca"]]
+short, long = LATE
 
 bad = effects[effects["medida"] == "malas"].set_index("delay_group")
 note = effects[effects["medida"] == "nota"].set_index("delay_group")
-long_delay = LATE[1]
 start = bad["media"].iloc[0]
-after = start - bad.loc[long_delay, "cuota"] * bad.loc[long_delay, "efecto"]
+gain = bad["cuota"] * bad["efecto"]  # lo que bajarían las malas reseñas sin los retrasos de cada grupo
 
-with panel("hero"):
-    header(
-        f"Evitar los retrasos de más de 7 días bajaría las malas reseñas del {percent(start)} al "
-        f"{percent(after)}",
-        f"Son solo el {percent(bad.loc[long_delay, 'cuota'])} de los pedidos entregados, pero es lo "
-        "primero que conviene arreglar. Las dos peores rachas se ven en la gráfica.",
-    )
-    monthly = rates(cube.assign(mes=cube["fecha"].dt.to_period("M").dt.start_time), "mes")
-    monthly = monthly[monthly["reseñas"] >= MIN_REVIEWS]
-    peaks = worst_streaks(monthly["tasa"])
-    names = [f"{MONTHS[d.month - 1]} {d.year}" for d in monthly.index]
-    fig = go.Figure(go.Scatter(
-        x=monthly.index, y=monthly["tasa"], mode="lines", line={"color": TEAL, "width": 3},
-        customdata=list(zip(names, [number(n) for n in monthly["reseñas"]], strict=True)),
-        hovertemplate="<b>%{customdata[0]}</b><br>%{y:.1%} de malas reseñas<br>"
-        "%{customdata[1]} reseñas<extra></extra>",
-    ))
-    fig.add_scatter(
-        x=peaks.index, y=peaks, mode="markers+text", hoverinfo="skip",
-        text=[f"{MONTHS[d.month - 1]} {d.year}: {percent(v)}" for d, v in peaks.items()],
-        textposition=["top left" if d < peaks.index.max() else "top center" for d in peaks.index], textfont={"size": 14}, cliponaxis=False,
-        marker={"color": RED, "size": 12, "line": {"color": "white", "width": 2}},
-    )
-    style(fig, 270, showlegend=False)
-    ticks = monthly.index[monthly.index.month.isin([1, 7])]
-    fig.update_xaxes(showgrid=False, tickvals=ticks, ticktext=[f"{MONTHS[d.month - 1]} {d.year}" for d in ticks])
-    fig.update_yaxes(tickformat=".0%", range=[0, peaks.max() * 1.2], nticks=4)
-    show(fig)
-    st.caption(f"Porcentaje de malas reseñas por mes, en los meses con {number(MIN_REVIEWS)} reseñas o más.")
+monthly = rates(cube.assign(mes=cube["fecha"].dt.to_period("M").dt.start_time), "mes")
+monthly = monthly[monthly["reseñas"] >= MIN_REVIEWS]
+peaks = worst_streaks(monthly["tasa"]).sort_index()
+rises = peaks - monthly["tasa"].shift(1)[peaks.index]
+by_delivery = rates(cube, "entrega").loc[DELIVERY_ORDER]
 
-facts([
-    ("Nota media", number(cube["suma_notas"].sum() / total, 2), f"en {number(total)} reseñas"),
-    ("Malas reseñas", percent(cube["malas"].sum() / total), "con 1 o 2 estrellas"),
-    ("Pedidos entregados tarde", percent(late_share(cube)), "de los que llegaron"),
-    ("Vendedores por revisar", number(len(flagged)), f"de {number(sellers['seller_id'].nunique())} con 30 reseñas o más"),
-], score=cube["suma_notas"].sum() / total)
+with header(
+    f"Evitar los retrasos de más de 7 días bajaría las malas reseñas del {percent(start)} al "
+    f"{percent(start - gain[long])}",
+    "El cálculo es sobre los pedidos entregados. La gráfica muestra las malas reseñas de cada mes, con las "
+    "dos peores rachas en rojo.",
+    home=True,
+):
+    graphics.draw(graphics.month_curve(monthly, peaks, share_bad), "curve")
+with st.expander("Ver los datos de cada mes en una tabla"):
+    st.table(pd.DataFrame({
+        "Mes": [month_name(d).capitalize() for d in monthly.index],
+        "Malas reseñas": [percent(v) for v in monthly["tasa"]],
+        "Reseñas": [number(v) for v in monthly["reseñas"]],
+    }).set_index("Mes"))
 
-left, right = st.columns(2, gap="medium")
-with left, panel("delivery", stretch=True):
-    by_delivery = rates(cube, "entrega").loc[DELIVERY_ORDER]
-    st.subheader(
-        f"Con más de 7 días de retraso, el {percent(by_delivery.loc[long_delay, 'tasa'], 0)} de las "
-        "reseñas son malas", anchor=False,
-    )
-    show(bars(by_delivery, 330, horizontal=True, bad=tuple(DELIVERY_ORDER[1:])))
-    st.caption("Porcentaje de malas reseñas según cómo llegó el pedido.")
+with st.container(key="gap-first"), st.container(key="first"):
+    left, right = st.columns(HALVES, gap="large")
+    with left:
+        st.header("Primero, evitar los retrasos de más de 7 días", anchor=False)
+        late_bad = bad.loc[long, "cuota"] * by_delivery.loc[long, "tasa"] / start
+        st.html(
+            f'<p class="lead">Son el {percent(bad.loc[long, "cuota"])} de los pedidos entregados y dejan el '
+            f"{percent(late_bad)} de sus malas reseñas. Evitar los de 1 a 7 días afecta a más pedidos, el "
+            f'{percent(bad.loc[short, "cuota"])}, y ayudaría menos: {number(100 * gain[short], 1)} puntos en '
+            f"vez de {number(100 * gain[long], 1)}.</p>"
+        )
+    with right:
+        st.html(
+            graphics.delivery_share(by_delivery)
+            + '<p class="soft">Porcentaje de malas reseñas según cómo llegó el pedido.</p>'
+        )
 
-with right, panel("what-if", stretch=True):
-    st.subheader("¿Cuánto mejoraría si se evitan retrasos?", anchor=False)
-    long_avoided = st.slider("Retrasos de más de 7 días que se evitan", 0, 100, 50, 5, format="%d %%")
-    short_avoided = st.slider("Retrasos de 1 a 7 días que se evitan", 0, 100, 0, 5, format="%d %%")
-    avoided = {LATE[0]: short_avoided / 100, LATE[1]: long_avoided / 100}
-    changes = {
-        name: -sum(share * table.loc[g, "cuota"] * table.loc[g, "efecto"] for g, share in avoided.items())
-        for name, table in {"bad": bad, "note": note}.items()
-    }
-    a, b = st.columns(2)
-    a.metric(
-        "Malas reseñas", percent(start + changes["bad"]),
-        f"{number(100 * changes['bad'], 1)} puntos", delta_color="inverse",
+with st.container(border=True, key="panel-what-if"), st.container(key="what-if"):
+    left, right = st.columns(HALVES, gap="large")
+    with left:
+        st.subheader("Prueba cuánto bajarían", anchor=False)
+        long_avoided = st.slider("Retrasos de más de 7 días que se evitan", 0, 100, 50, 5, format="%d %%")
+        short_avoided = st.slider("Retrasos de 1 a 7 días que se evitan", 0, 100, 0, 5, format="%d %%")
+    avoided = {short: short_avoided / 100, long: long_avoided / 100}
+    less_bad = sum(part * gain[group] for group, part in avoided.items())
+    note_today = note["media"].iloc[0]
+    new_note = note_today - sum(
+        part * note.loc[group, "cuota"] * note.loc[group, "efecto"] for group, part in avoided.items()
     )
-    new_note = note["media"].iloc[0] + changes["note"]
-    b.metric("Nota media", number(new_note, 2), f"{number(changes['note'], 2)}")
-    with b:
-        stars(new_note)
-    st.caption(
-        "Solo pedidos entregados: por eso el punto de partida es menor que el general. Es una "
-        "estimación que compara pedidos parecidos (categoría, estado, mes, precio y flete), no un "
-        "experimento."
+    with right:
+        # role="status": un lector de pantalla anuncia el resultado al mover un control
+        st.html(
+            f'<div role="status"><div class="result"><strong>{percent(start - less_bad)}</strong><p>de malas '
+            f"reseñas en pedidos entregados, {number(100 * less_bad, 1)} puntos menos que hoy</p></div>"
+            f"<p>La nota media pasaría de {number(note_today, 2)} a {number(new_note, 2)}.</p></div>"
+            f'<p class="soft">Parte del {percent(start)} y no del {percent(share_bad)} general porque solo '
+            "cuenta pedidos entregados. Es una estimación que compara pedidos parecidos (categoría, estado, "
+            "mes, precio y flete), no un experimento.</p>"
+        )
+
+with st.container(key="gap-second"):
+    left, right = st.columns(HALVES, gap="large")
+    left.header(f"Después, revisar a {len(flagged)} vendedores", anchor=False)
+    with right:
+        st.html(
+            f'<p class="lead">Reciben el {percent(flagged["negativas"].sum() / cube["malas"].sum(), 0)} de todas '
+            f"las malas reseñas. Cada punto es uno de los {len(sellers)} vendedores con 30 reseñas o más; los "
+            "rojos están claramente por encima de la media.</p>"
+        )
+        st.page_link("views/sellers.py", label="Ver la lista de vendedores")
+    graphics.draw(graphics.seller_dots(len(flagged), len(sellers)), "dots")
+
+with st.container(key="gap-weekly"), st.container(key="weekly"):
+    left, right = st.columns([0.8, 1], gap="large", vertical_alignment="center")
+    with left:
+        graphics.draw(graphics.jumps(monthly["tasa"], peaks), "jumps")
+    with right:
+        st.header("Y cada semana, vigilar si algo se tuerce", anchor=False)
+        said = " y ".join(f"{number(100 * v, 1)} en {month_name(d, year=False)}" for d, v in rises.items())
+        st.html(
+            f'<p class="lead">Las dos rachas subieron de golpe, en puntos de un mes al siguiente: {said}. Las '
+            "alertas avisan cuando una semana es mucho peor que las 8 anteriores.</p>"
+        )
+        st.page_link("views/alerts.py", label="Ver las semanas con alerta")
+
+examples = load("examples")
+examples = examples[examples["text"].str.len().between(40, 130) & (examples["review_score"] == 1)]
+with st.container(key="gap-voices"), st.container(border=True, key="panel-voices"):
+    columns = st.columns([0.7, 1, 1], gap="large")
+    columns[0].html(
+        f'<p class="score">{number(cube["suma_notas"].sum() / total, 2)}</p>'
+        f'{star_html(cube["suma_notas"].sum() / total)}'
+        f'<p class="soft">Nota media de {number(total)} reseñas. El {percent(share_bad)} son malas.</p>'
     )
+    for column, group in zip(columns[1:], [long, short], strict=True):
+        row = examples[examples["entrega"] == group].iloc[0]
+        column.html(
+            f'<div class="quote">{quote(row["text"].split(" | ")[-1])}<p class="soft">{escape(row["summary_es"])}</p>'
+            f'{star_html(row["review_score"])}<p class="soft">{row["estado"]}, {month_name(row["semana"])}. '
+            f"Llegó {'más de 7' if group == long else 'de 1 a 7'} días tarde.</p></div>"
+        )

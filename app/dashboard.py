@@ -11,29 +11,28 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-st.set_page_config(page_title="Inteligencia de reseñas", page_icon=":material/reviews:", layout="wide")
-
 from app.common import CSS
 
-st.html(CSS)
-page = st.navigation({
-    "Qué está pasando": [
-        st.Page("views/summary.py", title="Resumen", icon=":material/home:", default=True),
-        st.Page("views/problems.py", title="Problemas", icon=":material/forum:"),
-        st.Page("views/explorer.py", title="Reseñas", icon=":material/search:"),
-    ],
-    "Dónde actuar": [
-        st.Page("views/delivery.py", title="Entregas", icon=":material/local_shipping:"),
-        st.Page("views/sellers.py", title="Vendedores", icon=":material/storefront:"),
-        st.Page("views/alerts.py", title="Alertas", icon=":material/notifications:"),
-    ],
-    "El clasificador": [
-        st.Page("views/quality.py", title="Calidad del modelo", icon=":material/fact_check:"),
-        st.Page("views/demo.py", title="Demo en vivo", icon=":material/edit_note:"),
-    ],
-})
-page.run()
-st.caption(
-    "Datos: Brazilian E-Commerce Public Dataset by Olist (CC BY-NC-SA 4.0), 2016–2018. "
-    "Mala reseña = 1 o 2 estrellas."
+page = st.navigation([
+    st.Page("views/summary.py", title="Resumen", default=True),
+    st.Page("views/problems.py", title="Problemas"),
+    st.Page("views/explorer.py", title="Reseñas"),
+    st.Page("views/delivery.py", title="Entregas"),
+    st.Page("views/sellers.py", title="Vendedores"),
+    st.Page("views/alerts.py", title="Alertas"),
+    st.Page("views/quality.py", title="Calidad del modelo"),
+    st.Page("views/demo.py", title="Demo en vivo"),
+], position="top")
+st.set_page_config(
+    page_title=f"{page.title}, Inteligencia de reseñas", page_icon=":material/reviews:", layout="wide",
+    initial_sidebar_state="collapsed",
 )
+st.html(CSS)
+# Streamlit declara la página en inglés y un lector de pantalla la leería con esa voz
+st.html("<script>document.documentElement.lang = 'es'</script>", unsafe_allow_javascript=True)
+page.run()
+with st.container(key="gap-footer"):
+    st.caption(
+        "Datos: Brazilian E-Commerce Public Dataset by Olist (CC BY-NC-SA 4.0), 2016 a 2018. "
+        "Una mala reseña tiene 1 o 2 estrellas."
+    )

@@ -1,7 +1,21 @@
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.common import GRAY, LATE, LEGEND, NO_DELIVERY, RED, TEAL, header, load, panel, show, style
+from app.common import (
+    INK,
+    LATE,
+    LEGEND,
+    NO_DELIVERY,
+    RED,
+    SOFT_MARK,
+    header,
+    load,
+    panel,
+    percent,
+    show,
+    style,
+)
 from src.insights.alerts import MIN_REVIEWS, detect_spikes
 
 cube = load("cube")
@@ -12,7 +26,7 @@ measure = a.segmented_control(
     "Qué vigilar", ["Malas reseñas", "Entregas tarde"], default="Malas reseñas", required=True
 )
 states = b.multiselect("Estado del cliente", sorted(cube["estado"].unique()), placeholder="Todos")
-threshold = c.slider("Sensibilidad (desviaciones)", 2.0, 5.0, 3.0, 0.5, help="Más bajo, más alertas")
+threshold = c.slider("Sensibilidad (desviaciones)", 2.0, 5.0, 3.0, 0.5, format="%.1f", help="Más bajo, más alertas")
 
 if states:
     cube = cube[cube["estado"].isin(states)]
@@ -33,20 +47,24 @@ if shown.empty:
 alerts = shown[shown["alerta"]]
 
 fig = go.Figure()
-fig.add_scatter(x=shown.index, y=shown["esperada"], name="Lo normal", line={"color": GRAY, "width": 2, "dash": "dash"},
+fig.add_scatter(x=shown.index, y=shown["esperada"], name="Lo normal", line={"color": SOFT_MARK, "width": 2, "dash": "dash"},
                 hovertemplate="%{y:.1%}")
-fig.add_scatter(x=shown.index, y=shown["tasa"], name=measure, line={"color": TEAL, "width": 2.5},
+fig.add_scatter(x=shown.index, y=shown["tasa"], name=measure, line={"color": INK, "width": 2.5},
                 hovertemplate="%{y:.1%}")
 fig.add_scatter(x=alerts.index, y=alerts["tasa"], name="Alerta", mode="markers", hoverinfo="skip",
-                marker={"color": RED, "size": 12, "line": {"color": "white", "width": 2}})
+                marker={"color": RED, "size": 13, "symbol": "diamond", "line": {"color": "white", "width": 2}})
 style(fig, 420, hovermode="x unified", legend=LEGEND)
 fig.update_xaxes(showgrid=False, tickformat="%m/%Y", hoverformat="Semana del %d/%m/%Y")
 fig.update_yaxes(tickformat=".0%", rangemode="tozero")
 with panel("weeks"):
-    st.subheader(f"{measure} por semana", anchor=False)
-    show(fig)
+    st.header(f"{measure} por semana", anchor=False)
+    show(fig, pd.DataFrame({
+        "Semana del": shown.index.strftime("%d/%m/%Y"), measure: [percent(v) for v in shown["tasa"]],
+        "Lo normal": ["sin datos" if pd.isna(v) else percent(v) for v in shown["esperada"]],
+        "Alerta": ["sí" if v else "no" for v in shown["alerta"]],
+    }).set_index("Semana del"))
 
-st.subheader("1 semana con alerta" if len(alerts) == 1 else f"{len(alerts)} semanas con alerta", anchor=False)
+st.header("1 semana con alerta" if len(alerts) == 1 else f"{len(alerts)} semanas con alerta", anchor=False)
 if len(alerts):
     table = alerts[["casos", "total", "tasa", "esperada", "z"]].reset_index()
     table[["tasa", "esperada"]] *= 100

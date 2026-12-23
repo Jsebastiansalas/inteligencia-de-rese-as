@@ -1,25 +1,30 @@
 [theme]
 base = "light"
-primaryColor = "#007A70"
-backgroundColor = "#F3F6F5"
-secondaryBackgroundColor = "#E6EDEB"
-textColor = "#12302F"
-linkColor = "#00665E"
-borderColor = "#D3DEDB"
-blueColor = "#007A70"
-redColor = "#C2402B"
-font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&display=swap, sans-serif"
-headingFontSizes = ["2.1rem", "1.35rem", "1.1rem"]
-headingFontWeights = [650, 600, 600]
-baseRadius = "8px"
-dataframeHeaderBackgroundColor = "#E6EDEB"
+primaryColor = "#12302B"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#EEF3F1"
+textColor = "#12302B"
+linkColor = "#12302B"
+borderColor = "#CBD6D3"
+redColor = "#B3121D"
+# Los avisos usan el gris de la paleta, no el azul de Streamlit
+blueColor = "#4E6661"
+blueBackgroundColor = "#EEF3F1"
+blueTextColor = "#12302B"
+font = "'Schibsted Grotesk':https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..900&display=swap, Arial, sans-serif"
+baseFontSize = 17
+headingFontSizes = ["3.3rem", "2.1rem", "1.3rem"]
+headingFontWeights = [800, 800, 700]
+baseRadius = "3px"
+dataframeHeaderBackgroundColor = "#EEF3F1"
 
+# En el móvil, Streamlit pasa el menú de arriba a este panel lateral
 [theme.sidebar]
-backgroundColor = "#0E3B3A"
-secondaryBackgroundColor = "#174B49"
-textColor = "#CFE3DF"
-primaryColor = "#F2B632"
-borderColor = "#174B49"
+backgroundColor = "#12302B"
+secondaryBackgroundColor = "#1E443D"
+textColor = "#FFFFFF"
+primaryColor = "#F9A896"
+borderColor = "#1E443D"
 
 [client]
 toolbarMode = "minimal"

@@ -1,8 +1,9 @@
 import unicodedata
+from html import escape
 
 import streamlit as st
 
-from app.common import SEVERITY, header, load, number, panel, stars
+from app.common import SEVERITY, header, load, month_name, number, quote, star_html
 from src.classify.taxonomy import TAXONOMY
 
 PER_PAGE = 10
@@ -49,18 +50,16 @@ left, right = st.columns([3, 1], vertical_alignment="bottom")
 page = right.number_input("Página", 1, pages, key=f"page-{search}-{topic}-{severity}")
 left.caption(f"{number(len(examples))} reseñas, página {page} de {pages}")
 
+cards = []
 for row in examples.iloc[(page - 1) * PER_PAGE : page * PER_PAGE].itertuples():
-    with panel(f"review-{row.Index}"):
-        with st.container(horizontal=True, vertical_alignment="center"):
-            stars(row.review_score)
-            for name in row.topics:
-                st.badge(NAMES[name], color="blue")
-            st.badge(f"Gravedad: {SEVERITY[row.severity].lower()}", color="red" if row.severity == 3 else "gray")
-        # st.text y no markdown: es texto de clientes y puede llevar símbolos
-        with st.container(key=f"summary-{row.Index}"):
-            st.text(row.summary_es)
-        st.caption("Original en portugués")
-        st.text(row.text)
-        st.caption(
-            f"{row.semana:%m/%Y}, {row.estado}. Categoría: {row.categoria}. Entrega: {row.entrega.lower()}."
-        )
+    serious = ' class="serious"' if row.severity == 3 else ""
+    # Todo lo que viene de los clientes o de Gemini se escapa: puede llevar símbolos o etiquetas
+    cards.append(
+        f'<article class="review"><div>{star_html(row.review_score)}'
+        f'<p class="soft">{escape(", ".join(NAMES[t] for t in row.topics))}</p>'
+        f'<p class="soft">Gravedad: <span{serious}>{SEVERITY[row.severity].lower()}</span></p>'
+        f'<p class="soft">{month_name(row.semana).capitalize()}, {escape(row.estado)}. '
+        f"Categoría: {escape(row.categoria)}. Entrega: {row.entrega.lower()}.</p></div>"
+        f"<div><h2>{escape(row.summary_es)}</h2>{quote(row.text)}</div></article>"
+    )
+st.html("".join(cards))

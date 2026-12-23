@@ -26,7 +26,7 @@ llm = [
     "pydantic>=2.9",
 ]
 app = [
-    "streamlit>=1.40",
+    "streamlit>=1.68",
     "statsmodels>=0.14",
 ]
 

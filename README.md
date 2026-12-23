@@ -6,6 +6,8 @@ las convierte en prioridades: **qué falla, cuánto pesa y por dónde empezar**.
 > **Los retrasos de más de 7 días son solo el 2,9 % de los pedidos entregados, pero evitarlos bajaría las
 > malas reseñas del 12,7 % al 10,8 %.**
 
+**[Abrir el dashboard](https://inteligencia-de-rese-as-dzvm9mumq789uecpoqbjzn.streamlit.app)** (si lleva tiempo sin visitas, tarda un poco en arrancar)
+
 ![Página de resumen del dashboard](reports/figures/06_dashboard_resumen.png)
 
 *Datos: unas 98.000 reseñas reales de Olist, un marketplace brasileño (2016–2018). Mala reseña = 1 o 2

@@ -22,7 +22,7 @@ Son estimaciones con datos observados, no un experimento. En una empresa, el sig
 
 Herramientas: Python, DuckDB, scikit-learn, BERTopic, Gemini y Streamlit.
 
-🔗 Dashboard: [enlace]
+🔗 Dashboard: https://inteligencia-de-rese-as-dzvm9mumq789uecpoqbjzn.streamlit.app
 
 ¿Qué hace tu empresa con las reseñas que recibe?
 
