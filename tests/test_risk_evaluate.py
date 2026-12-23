@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.risk.evaluate import attended, detection, difference_interval, gate
+from src.risk.evaluate import attended, choose, detection, difference_interval, gate
 
 
 def one_day(n, day="2018-03-01", **columns):
@@ -54,18 +54,18 @@ def season(model_hits, rule_hits):
     for day in pd.date_range("2018-03-01", "2018-08-31"):
         fails = np.arange(10) == 0
         scores = {name: np.where(fails, 1.0 if hit(day) else 0.0, 0.5)
-                  for name, hit in [("modelo", model_hits), ("regla_estado", rule_hits)]}
+                  for name, hit in [("modelo", model_hits), ("regla_ruta", rule_hits)]}
         parts.append(one_day(10, day, fallo=fails, **scores))
     return pd.concat(parts, ignore_index=True)
 
 
 def test_interval_of_identical_scores_is_zero():
     pred = season(lambda d: d.day % 2 == 0, lambda d: d.day % 2 == 0)
-    assert difference_interval(pred, "modelo", "regla_estado", n=200) == (0, 0)
+    assert difference_interval(pred, "modelo", "regla_ruta", n=200) == (0, 0)
 
 
 def test_gate_passes_with_a_clear_advantage():
-    result = gate(season(lambda d: d.day % 3 > 0, lambda d: d.day % 3 == 0), "regla_estado")
+    result = gate(season(lambda d: d.day % 3 > 0, lambda d: d.day % 3 == 0), "modelo", "regla_ruta")
     assert result == {"cinco_puntos": True, "intervalo": True, "cuatro_meses": True, "pasa": True}
 
 
@@ -75,5 +75,14 @@ def test_gate_passes_with_a_clear_advantage():
     ("intervalo", lambda d: (d.day <= 18) == (d.month <= 6), lambda d: (d.day > 18) == (d.month <= 6)),
 ])
 def test_gate_needs_the_three_conditions(failed, model_hits, rule_hits):
-    result = gate(season(model_hits, rule_hits), "regla_estado")
+    result = gate(season(model_hits, rule_hits), "modelo", "regla_ruta")
     assert [k for k, ok in result.items() if not ok] == [failed, "pasa"]
+
+
+def test_four_points_keep_the_rule():
+    small = season(lambda d: d.day <= 11 or (d.day == 12 and d.month == 3), lambda d: d.day <= 10)
+    gain = detection(small, ["modelo", "regla_ruta"]).loc["total", ["modelo_parte", "regla_ruta_parte"]]
+    assert 0.035 < gain.iloc[0] - gain.iloc[1] < 0.05
+    assert choose(small, "modelo", "regla_ruta") == "regla_ruta"
+    clear = season(lambda d: d.day % 3 > 0, lambda d: d.day % 3 == 0)
+    assert choose(clear, "modelo", "regla_ruta") == "modelo"

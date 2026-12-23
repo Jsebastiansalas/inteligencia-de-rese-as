@@ -8,7 +8,7 @@ import pandas as pd
 
 from src.config import SEED
 
-MIN_GAIN = 0.05  # ventaja mínima sobre la regla, en parte de los fallos
+MIN_GAIN = 0.05  # ventaja mínima, en parte de los fallos
 MIN_MONTHS = 4
 
 
@@ -54,13 +54,18 @@ def difference_interval(
     return float(low), float(high)
 
 
-def gate(pred: pd.DataFrame, rule: str) -> dict[str, bool]:
-    """Las tres condiciones de R10 al atender el 10 %, y si se cumplen todas."""
-    table = detection(pred, ["modelo", rule])
-    gain = table["modelo_parte"] - table[f"{rule}_parte"]
+def gate(pred: pd.DataFrame, a: str, b: str) -> dict[str, bool]:
+    """¿Supera `a` a `b`? Las tres condiciones de R10 al atender el 10 %, y si se cumplen todas."""
+    table = detection(pred, [a, b])
+    gain = table[f"{a}_parte"] - table[f"{b}_parte"]
     result = {
         "cinco_puntos": bool(gain["total"] >= MIN_GAIN),
-        "intervalo": difference_interval(pred, "modelo", rule)[0] > 0,
+        "intervalo": difference_interval(pred, a, b)[0] > 0,
         "cuatro_meses": bool((gain.drop("total") > 0).sum() >= MIN_MONTHS),
     }
     return result | {"pasa": all(result.values())}
+
+
+def choose(pred: pd.DataFrame, model: str, rule: str) -> str:
+    """El modelo solo se queda si supera a la regla con claridad."""
+    return model if gate(pred, model, rule)["pasa"] else rule

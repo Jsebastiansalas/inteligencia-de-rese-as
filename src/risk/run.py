@@ -8,14 +8,15 @@ import argparse
 
 import pandas as pd
 
-from src.risk.backtest import RULES, backtest
-from src.risk.evaluate import detection, difference_interval
+from src.risk.backtest import REVIEW_RULES, RULES, backtest
+from src.risk.evaluate import choose, detection, difference_interval, gate
 from src.risk.features import build_features
 from src.risk.orders import load_orders
 
 DEVELOPMENT = list(pd.date_range("2017-10-01", "2018-02-01", freq="MS"))
 RESERVED = list(pd.date_range("2018-03-01", "2018-08-01", freq="MS"))
 MODELS = ["logistica", "arboles"]
+TREES_GAIN = 0.02  # lo que deben mejorar los árboles para preferirlos a la regresión
 
 
 def develop(months: list[pd.Timestamp] = DEVELOPMENT) -> pd.DataFrame:
@@ -27,11 +28,14 @@ def develop(months: list[pd.Timestamp] = DEVELOPMENT) -> pd.DataFrame:
     preds = {m: backtest(orders, features, months, m) for m in MODELS}
     pred = preds[MODELS[0]].drop(columns="modelo").assign(**{m: p["modelo"] for m, p in preds.items()})
     table = detection(pred, [*RULES, *MODELS])
-    best = table.loc["total", [f"{r}_parte" for r in RULES]].astype(float).idxmax().removesuffix("_parte")
-    for model in MODELS:
-        low, high = difference_interval(pred, model, best)
-        gain = table.loc["total", f"{model}_parte"] - table.loc["total", f"{best}_parte"]
-        print(f"{model}: {100 * gain:+.1f} puntos frente a {best} (IC 95 %: {100 * low:.1f} a {100 * high:.1f})")
+    total = table.loc["total"]
+    rule = max(REVIEW_RULES, key=lambda name: total[name])
+    model = "arboles" if total["arboles_parte"] - total["logistica_parte"] >= TREES_GAIN else "logistica"
+    for a, b in [("logistica", rule), ("arboles", rule), (rule, "regla_compra")]:
+        low, high = difference_interval(pred, a, b)
+        gain = 100 * (total[f"{a}_parte"] - total[f"{b}_parte"])
+        print(f"{a}: {gain:+.1f} puntos frente a {b} (IC 95 %: {100 * low:.1f} a {100 * high:.1f}) {gate(pred, a, b)}")
+    print(f"Mejor regla: {rule}. Mejor modelo: {model}. Método: {choose(pred, model, rule)}\n")
     return table
 
 
@@ -42,6 +46,10 @@ def main() -> None:
     table = develop()
     shares = table[[c for c in table if c.endswith("_parte")]]
     print((100 * shares).round(1).rename(columns=lambda c: c.removesuffix("_parte")).to_string())
+    for kind in ["tarde", "nunca"]:
+        parts = {name: round(100 * table.loc["total", f"{name}_{kind}"] / table.loc["total", kind], 1)
+                 for name in [*RULES, *MODELS]}
+        print(f"{kind}: {parts}")
 
 
 if __name__ == "__main__":

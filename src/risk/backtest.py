@@ -14,15 +14,31 @@ from src.risk.features import CATEGORICAL, NUMERIC
 
 START = pd.Timestamp("2017-01-01")  # antes casi no hay pedidos
 MIN_CATEGORY = 200  # las categorías con menos pedidos se juntan en una
+DELIVERED = -1.0  # puntaje de los que ya llegaron: van al final
 SKEWED = ["precio", "flete", "peso", "volumen", "distancia"]
 
-# Regla simple -> variable por la que ordena los pedidos
-RULES = {"regla_estado": "fallos_estado", "regla_ruta": "fallos_ruta", "regla_vendedor": "fallos_vendedor"}
+PURCHASE_RULE = "regla_compra"  # decide el día de la compra, sin saber qué pasó después
+REVIEW_RULES = ["regla_ruta", "regla_vendedor", "regla_plazo"]
+RULES = [PURCHASE_RULE, *REVIEW_RULES]
 
 
 def training_rows(orders: pd.DataFrame, month: pd.Timestamp) -> pd.Series:
     """Pedidos cuyo resultado ya se conocía al empezar el mes."""
     return (orders["limite"] < month) & (orders["dia"] >= START)
+
+
+def rule_scores(orders: pd.DataFrame, features: pd.DataFrame) -> pd.DataFrame:
+    """Puntaje de cada regla: más alto, antes se atiende.
+
+    Las tasas van de 0 a 1, así que sumar un entero pone delante los pedidos sin despachar.
+    """
+    waiting, route = orders["sin_despachar"].astype(int), features["fallos_ruta"]
+    scores = pd.DataFrame({
+        "regla_ruta": waiting + route,
+        "regla_vendedor": waiting + features["fallos_vendedor"],
+        "regla_plazo": waiting * (1 + features["dias_vencidos"]) + route,
+    }).mask(orders["entregado"], DELIVERED)
+    return scores.assign(regla_compra=features["fallos_ruta_compra"])[RULES]
 
 
 def make_model(name: str) -> Pipeline:
@@ -50,15 +66,13 @@ def make_model(name: str) -> Pipeline:
 
 
 def backtest(orders: pd.DataFrame, features: pd.DataFrame, months: list[pd.Timestamp], model: str) -> pd.DataFrame:
-    """Riesgo de cada pedido de `months` según el modelo y las tres reglas."""
-    parts = []
+    """Riesgo de cada pedido comprado en `months` según el modelo y las reglas."""
+    rules, parts = rule_scores(orders, features), []
     for month in months:
-        past = training_rows(orders, month)
+        past = training_rows(orders, month) & ~orders["entregado"]
         rows = orders["dia"].between(month, month + pd.offsets.MonthEnd(0))
         fitted = make_model(model).fit(features[past], orders.loc[past, "fallo"])
         part = orders.loc[rows, ["order_id", "dia", "fallo", "llego"]]
-        parts.append(part.assign(
-            modelo=fitted.predict_proba(features[rows])[:, 1],
-            **{rule: features.loc[rows, column] for rule, column in RULES.items()},
-        ))
+        risk = pd.Series(fitted.predict_proba(features[rows])[:, 1], index=part.index)
+        parts.append(part.assign(modelo=risk.mask(orders["entregado"], DELIVERED)).join(rules))
     return pd.concat(parts, ignore_index=True)
