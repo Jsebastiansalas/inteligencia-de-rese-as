@@ -82,11 +82,13 @@ with st.container(border=True, key="panel-what-if"), st.container(key="what-if")
         part * note.loc[group, "cuota"] * note.loc[group, "efecto"] for group, part in avoided.items()
     )
     with right:
-        # role="status": un lector de pantalla anuncia el resultado al mover un control
+        graphics.announce(
+            f'<div class="result"><strong>{percent(start - less_bad)}</strong><p>de malas reseñas en pedidos '
+            f"entregados, {number(100 * less_bad, 1)} puntos menos que hoy</p></div>"
+            f"<p>La nota media pasaría de {number(note_today, 2)} a {number(new_note, 2)}.</p>",
+            "result",
+        )
         st.html(
-            f'<div role="status"><div class="result"><strong>{percent(start - less_bad)}</strong><p>de malas '
-            f"reseñas en pedidos entregados, {number(100 * less_bad, 1)} puntos menos que hoy</p></div>"
-            f"<p>La nota media pasaría de {number(note_today, 2)} a {number(new_note, 2)}.</p></div>"
             f'<p class="soft">Parte del {percent(start)} y no del {percent(share_bad)} general porque solo '
             "cuenta pedidos entregados. Es una estimación que compara pedidos parecidos (categoría, estado, "
             "mes, precio y flete), no un experimento.</p>"

@@ -35,8 +35,26 @@ _drawing = st.components.v2.component(
 )
 
 
+# Un lector de pantalla solo anuncia un cambio si el bloque sigue siendo el mismo, y st.html lo
+# reemplaza entero. Aquí tampoco puede llegar texto de clientes.
+_status = st.components.v2.component(
+    "status",
+    html='<div class="status" role="status"></div>',
+    js="""export default ({ parentElement, data }) => {
+        const status = parentElement.querySelector(".status");
+        if (status.innerHTML !== data) status.innerHTML = data;
+    }""",
+    isolate_styles=False,
+)
+
+
 def draw(svg: str, key: str) -> None:
     _drawing(data=svg, key=key)
+
+
+def announce(html: str, key: str) -> None:
+    """Resultado que cambia al usar un control y que un lector de pantalla debe decir."""
+    _status(data=html, key=key)
 
 
 def _line(points: list[tuple[float, float]]) -> str:
@@ -142,7 +160,7 @@ def _month_body(monthly, positions, normal, width, height, bottom, top, small) -
 def delivery_share(rate: pd.DataFrame) -> str:
     """Malas reseñas según cómo llegó el pedido, en barras."""
     names = {LATE[0]: "De 1 a 7 días tarde"}
-    return '<ul class="share">' + "".join(
+    return '<ul class="share" role="list">' + "".join(
         f'<li class="{"good" if group == ON_TIME else "bad"}"><span>{names.get(group, group)}</span>'
         f'<div><i style="width:{80 * row["tasa"]:.1f}%"></i><b>{percent(row["tasa"])}</b></div></li>'
         for group, row in rate.iterrows()

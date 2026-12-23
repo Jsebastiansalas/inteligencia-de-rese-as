@@ -24,3 +24,6 @@
 - Los textos de clientes van marcados como portugués y siempre escapados.
 - El foco del teclado se ve en todos los controles.
 - Los dibujos SVG de la portada se insertan sin limpiar: solo pueden llevar cifras propias, nunca texto de clientes.
+- Los bordes de campos y botones usan `#7A938D` (3,3 de contraste). El gris `#CBD6D3` es solo para líneas y separadores.
+- La letra se mide en `rem` y parte del tamaño elegido en el navegador.
+- En el alto contraste de Windows, las barras y los controles usan los colores del sistema, y las gráficas conservan su fondo blanco.

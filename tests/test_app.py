@@ -24,7 +24,8 @@ def test_pages_load_without_errors(view):
 
 
 def what_if(app):
-    return next(re.search(r"<strong>(.*?)</strong>", h.proto.body)[1] for h in app.get("html") if "<strong>" in h.proto.body)
+    result = next(c.proto.json for c in app.get("bidi_component") if "<strong>" in c.proto.json)
+    return re.search(r"<strong>(.*?)</strong>", result)[1]
 
 
 def test_what_if_starts_from_current_rate():

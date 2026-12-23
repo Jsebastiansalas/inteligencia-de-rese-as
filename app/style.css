@@ -1,5 +1,8 @@
 /* Los motivos de cada decisión están en DESIGN.md */
 
+/* La letra parte del tamaño que cada persona eligió en su navegador (17 px si no lo cambió) */
+:root { font-size: 106.25%; }
+
 /* Página: el contenido se centra y la banda salmón llega a los bordes */
 /* scroll-padding: lo enfocado con el teclado no queda tapado por el menú */
 [data-testid="stMain"] { overflow-x: hidden; scroll-padding-top: 5rem; }
@@ -58,9 +61,12 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .st-key-band [data-testid="stMarkdownContainer"] p { font-size: 1.2rem; line-height: 1.42; max-width: 62ch; }
 .st-key-band-home { background: #F9A896; box-shadow: 0 0 0 100vmax #F9A896; clip-path: inset(0 -100vmax); padding-top: 6.5rem; gap: 1.4rem; }
-.st-key-band-home h1 { font-size: clamp(2.6rem, 6.1vw, 4.6rem); line-height: 1; }
+.st-key-band-home h1 { font-size: clamp(2.6rem, 0.6rem + 5.3vw, 4.6rem); line-height: 1; }
 .st-key-band-home [data-testid="stMarkdownContainer"] p { font-size: 1.25rem; line-height: 1.42; max-width: 36em; }
 .st-key-band-home .drawing { margin-bottom: -2px; width: 100vw; margin-left: calc(50% - 50vw); }
+
+/* El hueco de la curva se reserva antes de dibujarla, para que la página no salte */
+.st-key-curve { min-height: calc(100vw * 470 / 1300); }
 
 /* Secciones: una línea gruesa abre cada bloque de datos, sin cajas */
 [class*="st-key-panel-"] { border: 0; border-top: 3px solid #12302B; border-radius: 0; padding: 1.4rem 0 1rem; }
@@ -91,9 +97,10 @@ svg .value { font-size: 20px; font-weight: 800; }
 .share i { height: 1.45rem; border-radius: 0 3px 3px 0; background: #B3121D; }
 .share li.good i { background: #12302B; }
 .share b { font-size: 1.12rem; white-space: nowrap; }
-.result { display: flex; gap: 1.3rem; align-items: flex-end; margin-bottom: 0.9rem; }
+.result { display: flex; flex-wrap: wrap; gap: 0.6rem 1.3rem; align-items: flex-end; margin-bottom: 0.9rem; }
 .result strong { font-size: 5.4rem; font-weight: 800; letter-spacing: -0.05em; line-height: 0.9; white-space: nowrap; }
-.result p { line-height: 1.35; margin: 0; max-width: 15em; }
+.result p { flex: 1 1 9em; line-height: 1.35; margin: 0; max-width: 15em; }
+.status > p { margin: 0; }
 .score { font-size: 3.8rem; font-weight: 800; letter-spacing: -0.045em; line-height: 1; margin: 0 0 0.6rem; }
 
 /* Estrellas: dos capas, la de encima recortada según la nota */
@@ -109,6 +116,12 @@ svg .value { font-size: 20px; font-weight: 800; }
 .quote blockquote { margin: 0 0 0.5rem; padding: 0; border: 0; color: #12302B; font-size: 1.15rem; line-height: 1.38; font-weight: 600; }
 .quote .stars { margin: 0.7rem 0 0.4rem; }
 
+/* Campos y botones: su borde tiene que verse, y el gris de las líneas no llega a 3 de contraste */
+:is([data-testid="stTextInputRootElement"], [data-testid="stTextAreaRootElement"], [data-testid="stNumberInputContainer"],
+  [data-testid="stDateInputField"], [data-testid="stSelectbox"] > div[data-rac], [data-testid="stMultiSelect"] > div[data-rac],
+  [data-testid="stBaseButton-secondary"], [data-testid="stButtonGroup"] button) { border-color: #7A938D; }
+[data-testid="stCheckbox"] label > div:not([data-testid]) { outline: 1px solid #7A938D; }
+
 /* Controles deslizantes: tirador cómodo para el dedo */
 [data-testid="stSlider"] [data-testid="stWidgetLabel"] { margin-bottom: 0.7rem; }
 [data-testid="stSlider"] div:has(> [data-testid="stSliderThumbValue"]) { width: 1.5rem; height: 1.5rem; }
@@ -121,11 +134,11 @@ svg .value { font-size: 20px; font-weight: 800; }
   [class*="st-key-facts"] [data-testid="stColumn"] { min-width: 0; }
 }
 /* Las ocho páginas caben en una línea: primero se quita el nombre y después se aprieta la letra */
-@media (min-width: 769px) and (max-width: 1160px) {
+@media (min-width: 769px) and (max-width: 72.5em) {
   [data-testid="stToolbar"]::before { display: none; }
   svg .axis { font-size: 20px; } svg .note { font-size: 20px; } svg .name { font-size: 24px; }
 }
-@media (min-width: 769px) and (max-width: 960px) {
+@media (min-width: 769px) and (max-width: 60em) {
   [data-testid="stTopNavLink"] { padding-inline: 0.3rem; }
   [data-testid="stTopNavLink"] :is(p, span) { font-size: 0.8rem; }
 }
@@ -136,6 +149,7 @@ svg .value { font-size: 20px; font-weight: 800; }
   [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [class*="st-key-panel-"]) > [data-testid="stColumn"] { min-width: 100%; }
 }
 @media (max-width: 768px) {
+  .st-key-curve { min-height: calc(100vw * 280 / 390); }
   .drawing .wide { display: none; } .drawing .narrow { display: block; }
   [data-testid="stMainBlockContainer"] { padding: 0 20px 2.5rem; }
   [data-testid="stToolbar"] { padding-inline: 12px; }
@@ -154,4 +168,22 @@ svg .value { font-size: 20px; font-weight: 800; }
 @media (max-width: 640px) {
   .st-key-weekly [data-testid="stHorizontalBlock"] { flex-direction: column-reverse; align-items: stretch; }
   [class*="st-key-facts"] [data-testid="stHorizontalBlock"] { gap: 1.1rem; }
+}
+
+/* Alto contraste de Windows: el sistema quita los fondos, y con ellos las barras y los controles */
+@media (forced-colors: active) {
+  .share li i { forced-color-adjust: none; background: Highlight; }
+  .share li.good i { background: CanvasText; }
+  /* Solo se ven las estrellas llenas: con los colores del sistema, las vacías serían iguales */
+  .stars { forced-color-adjust: none; color: transparent; }
+  .stars > span { color: CanvasText; }
+  /* Las gráficas conservan su fondo blanco y sus colores, que ya tienen contraste entre sí */
+  [data-testid="stPlotlyChart"], .drawing:not(.st-key-band-home *) { forced-color-adjust: none; background: #fff; color: #12302B; }
+  [data-testid="stSlider"] div[data-rac] > div:first-child:not([style]) { forced-color-adjust: none; background: CanvasText !important; }
+  [data-testid="stSlider"] div:has(> [data-testid="stSliderThumbValue"]) { forced-color-adjust: none; background: Highlight !important; }
+  [data-testid="stSliderThumbValue"] { forced-color-adjust: auto; }
+  [data-testid="stButtonGroup"] button[aria-checked="true"] { outline: 3px solid Highlight; outline-offset: -4px; }
+  [data-testid="stTooltipIcon"] svg { stroke: CanvasText !important; }
+  [data-testid="stCheckbox"] label > div:not([data-testid]) > div { forced-color-adjust: none; background: ButtonText !important; }
+  [data-testid="stCheckbox"] label:has(:checked) > div:not([data-testid]) { forced-color-adjust: none; background: Highlight !important; }
 }

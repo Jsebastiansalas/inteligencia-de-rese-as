@@ -19,6 +19,7 @@ MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", 
 LONG_MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
                "octubre", "noviembre", "diciembre"]
 CSS = Path(__file__).with_name("style.css")
+SCRIPT = Path(__file__).with_name("page.js")
 ON_TIME = "A tiempo"
 LATE = ["1-7 días tarde", "Más de 7 días tarde"]
 SEVERITY = {0: "Sin problema", 1: "Leve", 2: "Media", 3: "Grave"}
