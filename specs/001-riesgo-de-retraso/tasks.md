@@ -26,7 +26,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
   - `test_first_seller_counts`: con dos vendedores, usa el del producto 1 y suma los precios de ambos
 - **Comprobación con datos reales:** 98.191 pedidos, 2.862 tarde y 1.721 nunca entregados
 
-### [ ] Tarea 3: variables sin mirar al futuro (R2, R3, A2)
+### [x] Tarea 3: variables sin mirar al futuro (R2, R3, A2)
 
 - **Crea:** `src/risk/features.py`, `tests/test_risk_features.py`
 - **Usa:** la tabla de `load_orders`
@@ -46,7 +46,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 - **Crea:** `src/risk/backtest.py`, `tests/test_risk_backtest.py`
 - **Ofrece:**
   - `training_rows(orders, month: pd.Timestamp) -> pd.Series` (máscara)
-  - `RULES: dict[str, list[str]]` con `regla_estado`, `regla_ruta` y `regla_vendedor`
+  - `RULES: dict[str, str]` (nombre y variable que la ordena) con `regla_estado`, `regla_ruta` y `regla_vendedor`
   - `make_model(name: str) -> Pipeline`, con `"logistica"` o `"arboles"`
   - `backtest(orders, features, months, model: str) -> pd.DataFrame`: columnas `order_id, dia, fallo, llego, modelo,
     regla_estado, regla_ruta, regla_vendedor` (las cuatro últimas son puntajes)
