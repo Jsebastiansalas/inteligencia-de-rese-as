@@ -26,6 +26,7 @@ GOLD_LABELS_ROUND1_PATH = LABELED_DIR / "gold_labels_round1.csv"  # con la guía
 GOLD_LABELS_FIRST_PASS_PATH = LABELED_DIR / "gold_labels_first_pass.csv"
 GOLD_LABELS_REVIEW_PATH = LABELED_DIR / "gold_labels_review.csv"
 LLM_DIR = PROCESSED_DIR / "llm"
+RISK_DIR = PROCESSED_DIR / "risk"
 
 EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 SEED = 42
