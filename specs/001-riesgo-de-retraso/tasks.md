@@ -125,6 +125,8 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 
 ## Fase 2: página y simulador, solo si se supera la segunda puerta
 
+> **No se hace.** La segunda puerta no se superó (R11).
+
 ### [ ] Tarea 8: cuentas del simulador (R18, R19, R20, A6, A7)
 
 - **Crea:** `src/risk/costs.py`, `tests/test_risk_costs.py`
@@ -157,7 +159,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 - **Revisión visual:** 1300 px con las nueve páginas a la vista, móvil de 390 px, teclado, alto contraste y consola
   sin errores
 
-### [ ] Tarea 11: contarlo y cerrar (R9, R11, R24)
+### [x] Tarea 11: contarlo y cerrar (R9, R11, R24)
 
 - **Crea:** `notebooks/06_delay_risk.ipynb`. **Cambia:** `README.md`
 - **Hace:** publica el resultado, sea bueno o malo, con los límites de la sección 8 de la especificación

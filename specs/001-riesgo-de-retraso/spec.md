@@ -1,6 +1,6 @@
 # Especificación 001: pedidos en riesgo de retraso
 
-- **Estado:** versión 2, aprobada el 23 de diciembre de 2026, igual que la versión 1
+- **Estado:** versión 2, aprobada el 23 de diciembre de 2026, igual que la versión 1. **Cerrada** ese mismo día sin superar R10: [resultado](decisions.md#cierre)
 - **Fecha:** 23 de diciembre de 2026
 - **Siguiente paso:** [plan.md](plan.md) y [tasks.md](tasks.md)
 

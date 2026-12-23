@@ -113,8 +113,8 @@ Abiertos una sola vez, el 23 de diciembre de 2026, con el método ya fijado en e
 Por R11 no se crea la página ni el simulador.
 
 **Por qué falla.** Marzo de 2018 reúne la mitad de los fallos (817 de 1.657) y ahí la regla elegida pierde por 8,2
-puntos. Encaja con el límite ya escrito en la especificación: en una crisis del transporte, el problema aparece después
-de despachar.
+puntos. Además, a los 7 días la mayoría de los pedidos que fallaron ya había salido del vendedor: el 85 % en marzo y entre
+el 66 % y el 84 % en los demás meses. Ese límite no es exclusivo de marzo, así que por sí solo no explica su diferencia.
 
 **Lo que se vio después de abrir, que ya no decide nada:**
 
@@ -124,3 +124,27 @@ de despachar.
   (IC 95 %: 1,8 a 7,1). Quedó descartada en la primera puerta. Elegirla ahora sería escoger al ganador mirando la prueba
   final. Es una hipótesis para datos nuevos, no un resultado.
 - En estos datos ya no quedan meses limpios para comprobarla.
+
+## Cierre
+
+Cerrada el 23 de diciembre de 2026 sin página ni simulador, como pide R11.
+
+| Requisito | Cómo se demuestra | Estado |
+|---|---|---|
+| R1 | `test_failure_starts_on_the_eighth_day`, `test_excluded_orders` (A1) | Cumplido |
+| R2, R3 | `test_future_does_not_change_features` (A2), `test_dispatched_on_review_day_is_not_known_yet` (A11), `test_result_counts_only_after_its_limit` | Cumplido |
+| R4 | `test_training_ends_before_the_month` (A3) | Cumplido |
+| R5 | `backtest`, un entrenamiento por mes; `test_model_learns_and_scores_every_order` | Cumplido |
+| R6 | `test_develop_never_reads_reserved_months`, `test_reserve_refuses_a_different_choice`. Método fijado en `0471f99`, antes de abrir | Cumplido |
+| R7 | `test_rules_put_undispatched_orders_first`, `test_overdue_rule_breaks_ties_with_the_route` | Cumplido |
+| R8 | `test_attended_rounds_up_each_day`, `test_delivered_orders_go_last` (A4), `test_interval_of_identical_scores_is_zero` | Cumplido |
+| R9 | `test_detection_splits_late_and_never`; tablas del notebook | Cumplido |
+| R10 | `test_gate_needs_the_three_conditions` (A5), `test_four_points_keep_the_rule` (A12) | Cumplido. La segunda puerta no se superó |
+| R11 | No se creó la página; resultado publicado en el notebook y el README | Cumplido |
+| R12 a R21 y R23 | Página y simulador (A6, A7, A8 y A10) | No se hacen, por R11 |
+| R22 | `test_same_seed_same_scores` y dos ejecuciones idénticas de `reserve` (A9) | Cumplido |
+| R24 | [README](../../README.md) y [06_delay_risk](../../notebooks/06_delay_risk.ipynb) | Cumplido |
+
+**Los fallos por tipo en los meses reservados (R9).** La regla elegida detecta el 22,5 % de los que llegaron tarde (la de
+la compra, el 24,4 %) y el 33,8 % de los que nunca llegaron (19,1 %). Toda la mejora está en el segundo grupo, donde la
+fecha de despacho falta a menudo.

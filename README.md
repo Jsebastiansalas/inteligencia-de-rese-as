@@ -59,6 +59,33 @@ Entre paréntesis, el intervalo del 95 %. La última columna compara dos rondas 
 hechas a ciegas. **Separar los problemas es difícil también para quien etiqueta**, así que el 0,54 se lee frente a
 0,60, no frente a 1. Detalle en [04_llm_evaluation](notebooks/04_llm_evaluation.ipynb).
 
+## Una idea que no superó la prueba: avisar antes del retraso
+
+¿Se pueden elegir a tiempo los pedidos que van a fallar? Se comparó una regresión logística y árboles potenciados con
+reglas simples, suponiendo que la empresa solo atiende 1 de cada 10 pedidos. El listón se escribió antes de programar:
+detectar al menos **5 puntos porcentuales más** de fallos, con un intervalo del 95 % por encima de 0.
+
+| Cómo se eligen los pedidos | Fallos detectados, marzo a agosto de 2018 |
+|---|---|
+| Al azar | 10,2 % |
+| El día de la compra, por las rutas que más fallan | 22,6 % |
+| A los 7 días, primero los que el vendedor no ha despachado | **26,3 %** |
+
+**No lo superó:** la mejora fue de 3,7 puntos (IC 95 %: -3,1 a 13,1). Por eso el dashboard no tiene página de riesgo.
+
+![Fallos detectados cada mes al decidir el día de la compra o a los 7 días](reports/figures/06_riesgo_retraso.png)
+
+- **Ningún modelo ganó con claridad a una regla simple** en los meses usados para elegir. Después, la regresión
+  detectó el 31,1 % en los meses de prueba, pero escogerla al verlo sería hacer trampa: queda como hipótesis para datos
+  nuevos.
+- **La regla gana en 5 de 6 meses, pero pierde en marzo de 2018**, que reúne la mitad de los fallos.
+- **Falta el seguimiento del transportista.** A los 7 días, la mayoría de los pedidos que fallaron ya había salido del
+  vendedor.
+
+*Fallo: 7 días después de la fecha prometida, el cliente aún no tiene el pedido.* Análisis en
+[06_delay_risk](notebooks/06_delay_risk.ipynb); requisitos y decisiones, en
+[specs/001-riesgo-de-retraso](specs/001-riesgo-de-retraso).
+
 ## Cómo funciona
 
 ```mermaid
@@ -82,6 +109,7 @@ flowchart LR
 | LLM | Respuestas con formato validado, resultados guardados para no pagar dos veces y prompt con las mismas reglas que el etiquetado manual | [src/classify](src/classify) |
 | Evaluación | Comparación con etiquetas manuales, márgenes de error y costo de dos modelos de Gemini | [04_llm_evaluation](notebooks/04_llm_evaluation.ipynb) |
 | Negocio | Regresión con controles de categoría, estado, mes, precio y flete | [05_business_insights](notebooks/05_business_insights.ipynb) |
+| Riesgo de retraso | Simulación mes a mes con meses reservados para una sola prueba final; no superó el listón | [06_delay_risk](notebooks/06_delay_risk.ipynb) |
 
 **Costo del LLM:** unos 0,18 USD por cada 1.000 reseñas con `gemini-3.5-flash-lite`, a precios de diciembre
 de 2026. Las 14.445 quejas costarían unos 2,60 USD.
@@ -105,6 +133,7 @@ y revisadas después una por una.
 - **Falta clasificar el resto de las quejas.** Los porcentajes por problema pueden cambiar un poco.
 - **No prueba causa y efecto.** Los pedidos se compararon con otros parecidos, pero puede haber diferencias
   que los datos no muestran.
+- **Atender un pedido en riesgo no garantiza salvarlo.** Los datos no lo dicen; haría falta un experimento.
 - **Las reseñas no representan a todos los clientes:** muchos solo ponen estrellas, sin escribir.
 
 ## Datos
@@ -157,7 +186,11 @@ uv run --extra llm python -m src.classify.llm_classifier --data complaints
 uv run --all-extras python -m src.insights.export
 uv run --extra app --extra llm streamlit run app/dashboard.py
 
-# 10. Correr los tests
+# 10. Repetir la simulación del riesgo de retraso
+uv run python -m src.risk.run develop
+uv run python -m src.risk.run reserve
+
+# 11. Correr los tests
 uv run --all-extras pytest
 ```
 
@@ -166,10 +199,11 @@ uv run --all-extras pytest
 ```
 data/        raw (CSV originales), interim, processed, labeled (etiquetas manuales)
 notebooks/   análisis paso a paso (01_eda, 02_baseline, ...)
-src/         código reutilizable: carga, clasificación, evaluación, insights
+src/         código reutilizable: carga, clasificación, evaluación, insights, riesgo
 app/         dashboard en Streamlit, con datos agregados y 268 reseñas sin señales de datos personales
 tools/       herramienta para etiquetar reseñas a mano
 reports/     gráficos y capturas para este README
+specs/       requisitos, plan y decisiones del riesgo de retraso
 DESIGN.md    colores, letra y criterios visuales del dashboard
 docs/        guion del video y texto para LinkedIn
 tests/       pruebas automáticas
