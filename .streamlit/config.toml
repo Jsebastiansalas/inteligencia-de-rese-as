@@ -1,7 +1,29 @@
 [theme]
 base = "light"
-primaryColor = "#257de0"
-textColor = "#191919"
+primaryColor = "#007A70"
+backgroundColor = "#F3F6F5"
+secondaryBackgroundColor = "#E6EDEB"
+textColor = "#12302F"
+linkColor = "#00665E"
+borderColor = "#D3DEDB"
+blueColor = "#007A70"
+redColor = "#C2402B"
+font = "Archivo:https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&display=swap, sans-serif"
+headingFontSizes = ["2.1rem", "1.35rem", "1.1rem"]
+headingFontWeights = [650, 600, 600]
+baseRadius = "8px"
+dataframeHeaderBackgroundColor = "#E6EDEB"
+
+[theme.sidebar]
+backgroundColor = "#0E3B3A"
+secondaryBackgroundColor = "#174B49"
+textColor = "#CFE3DF"
+primaryColor = "#F2B632"
+borderColor = "#174B49"
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"  # los fallos no enseñan código ni rutas a los visitantes
 
 [browser]
 gatherUsageStats = false

@@ -8,6 +8,7 @@ data/processed/*
 
 # Secretos
 .env
+.streamlit/secrets.toml
 
 # Caché del LLM
 .cache/

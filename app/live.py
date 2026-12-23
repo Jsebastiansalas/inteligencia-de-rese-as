@@ -19,6 +19,7 @@ from src.classify.prompts import (
 from src.data.privacy import mask_personal_data
 
 MAX_CHARS = 500
+MAX_OUTPUT_TOKENS = 1000  # una respuesta normal usa unos 100; evita que un texto malicioso gaste más
 PER_VISIT = 10
 RETRY_WAIT = 2  # segundos
 SHARED_LIMITS = {60: 5, 24 * 3600: 100}  # segundos -> peticiones entre todos los visitantes

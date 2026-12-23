@@ -2,13 +2,16 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.common import (
-    BLUE,
     DELIVERY_ORDER,
     INK_SOFT,
     LATE,
+    TEAL,
     bars,
+    facts,
+    header,
     load,
     number,
+    panel,
     percent,
     rates,
     show,
@@ -18,6 +21,10 @@ from app.common import (
 MIN_REVIEWS = 100
 
 cube = load("cube")
+header(
+    "Cómo influye la entrega en las reseñas",
+    "Filtra por fecha, estado o categoría para ver dónde se concentran los retrasos.",
+)
 first, last = cube["semana"].min().date(), cube["semana"].max().date()
 
 a, b, c = st.columns(3)
@@ -36,22 +43,25 @@ if cube.empty:
     st.stop()
 
 total, late = cube["reseñas"].sum(), cube[cube["entrega"].isin(LATE)]
-columns = st.columns(3)
-columns[0].metric("Reseñas", number(total), border=True)
-columns[1].metric("Malas reseñas", percent(cube["malas"].sum() / total), border=True)
-columns[2].metric("Entregados tarde", percent(late["reseñas"].sum() / total), border=True)
+facts([
+    ("Reseñas", number(total), "con los filtros elegidos"),
+    ("Malas reseñas", percent(cube["malas"].sum() / total), "con 1 o 2 estrellas"),
+    ("Entregados tarde", percent(late["reseñas"].sum() / total), "después de la fecha prometida"),
+])
 
-st.subheader("Malas reseñas según la entrega")
-by_delivery = rates(cube, "entrega")
-show(bars(by_delivery.loc[[g for g in DELIVERY_ORDER if g in by_delivery.index]], 300))
+with panel("delivery"):
+    st.subheader("Porcentaje de malas reseñas según cómo llegó el pedido", anchor=False)
+    by_delivery = rates(cube, "entrega")
+    groups = [g for g in DELIVERY_ORDER if g in by_delivery.index]
+    show(bars(by_delivery.loc[groups], 300, bad=tuple(DELIVERY_ORDER[1:])))
 
 by_state = rates(cube, "estado")
 by_state["tarde"] = (late.groupby("estado")["reseñas"].sum() / by_state["reseñas"]).fillna(0)
 by_state = by_state[by_state["reseñas"] >= MIN_REVIEWS]
 
-left, right = st.columns(2, gap="large")
-with left:
-    st.subheader("Más retrasos, más malas reseñas")
+left, right = st.columns(2, gap="medium")
+with left, panel("states", stretch=True):
+    st.subheader("¿Los estados con más retrasos tienen más malas reseñas?", anchor=False)
     if by_state.empty:
         st.info(f"Ningún estado tiene {MIN_REVIEWS} reseñas con estos filtros.")
     else:
@@ -61,7 +71,7 @@ with left:
             x=by_state["tarde"], y=by_state["tasa"], mode="markers+text", hovertext=by_state.index,
             text=[s if s in named else "" for s in by_state.index],
             textposition="top center", textfont={"color": INK_SOFT, "size": 11},
-            marker={"color": BLUE, "size": 10, "line": {"color": "white", "width": 2}},
+            marker={"color": TEAL, "size": 11, "line": {"color": "white", "width": 2}},
             customdata=[number(n) for n in by_state["reseñas"]],
             hovertemplate="<b>%{hovertext}</b><br>Tarde: %{x:.1%}<br>Malas: %{y:.1%}<br>"
             "%{customdata} reseñas<extra></extra>",
@@ -72,8 +82,8 @@ with left:
         show(fig)
         st.caption(f"Cada punto es un estado de Brasil con al menos {MIN_REVIEWS} reseñas.")
 
-with right:
-    st.subheader("Categorías con más malas reseñas")
+with right, panel("categories", stretch=True):
+    st.subheader("Categorías con más malas reseñas", anchor=False)
     by_category = rates(cube, "categoria").drop("sin categoría", errors="ignore")
     by_category = by_category[by_category["reseñas"] >= MIN_REVIEWS]
     if by_category.empty:

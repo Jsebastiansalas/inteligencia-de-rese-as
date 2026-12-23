@@ -1,7 +1,7 @@
 import pandas as pd
 import streamlit as st
 
-from app.common import load, number, percent
+from app.common import header, load, number, percent
 from src.classify.taxonomy import TAXONOMY
 
 GOAL = 100  # etiquetas de la evaluación final
@@ -12,8 +12,9 @@ manual = quality[quality["seccion"] == "manual"].set_index("modelo")
 labels = int(quality.loc[quality["seccion"] == "avance", "valor"].iloc[0])
 cost = quality.loc[quality["seccion"] == "costo", "valor"].iloc[0]
 
-st.markdown(
-    "Cuánto se puede confiar en la clasificación de Gemini, comparada con un modelo clásico "
+header(
+    "Cuánto acierta Gemini",
+    "Cuánto se puede confiar en su clasificación, comparada con un modelo clásico "
     "(TF-IDF + regresión logística)."
 )
 
@@ -24,20 +25,21 @@ if manual.empty:
         icon=":material/pending:",
     )
 else:
-    st.subheader("Frente a las etiquetas hechas a mano")
-    columns = st.columns(len(manual) + 1)
+    st.subheader("Frente a las etiquetas hechas a mano", anchor=False)
+    with st.container(key="facts"):
+        columns = st.columns(len(manual) + 1)
     for column, (model, row) in zip(columns, manual.iterrows(), strict=False):
-        column.metric("Sentimiento", percent(row["valor"], 0), border=True)
-        column.caption(f"{model}: entre {percent(row['bajo'], 0)} y {percent(row['alto'], 0)}")
+        column.metric(f"Sentimiento, {model}", percent(row["valor"], 0))
+        column.caption(f"entre {percent(row['bajo'], 0)} y {percent(row['alto'], 0)}")
     problems = quality[quality["seccion"].str.startswith("problema:")].pivot(
         index="medida", columns="seccion", values="valor"
     )
     counts = quality[quality["seccion"] == "problema:f1"].set_index("medida")["n"]
     columns[-1].metric(
-        "Problemas (F1)", number(problems.loc["global (micro)", "problema:f1"], 2), border=True
+        "Problemas, Gemini (F1)", number(problems.loc["global (micro)", "problema:f1"], 2)
     )
     overall = quality[(quality["seccion"] == "problema:f1") & (quality["medida"] == "global (micro)")].iloc[0]
-    columns[-1].caption(f"Gemini: entre {number(overall['bajo'], 2)} y {number(overall['alto'], 2)}")
+    columns[-1].caption(f"entre {number(overall['bajo'], 2)} y {number(overall['alto'], 2)}")
     st.caption(
         f"Sobre {int(manual['n'].iloc[0])} reseñas. **Sentimiento:** en cuántas coincide con la etiqueta. "
         "**F1:** 0 es lo peor y 1 es perfecto. El rango tiene en cuenta que son pocas. La línea base no "
@@ -49,7 +51,7 @@ else:
             "Reseñas": [int(counts[key]) for key in TAXONOMY],
             "Acierta": [percent(problems.loc[k, "problema:precision"], 0) for k in TAXONOMY],
             "Detecta": [
-                percent(problems.loc[k, "problema:recall"], 0) if counts[k] else "—" for k in TAXONOMY
+                percent(problems.loc[k, "problema:recall"], 0) if counts[k] else "sin casos" for k in TAXONOMY
             ],
         }),
         hide_index=True,
@@ -71,7 +73,7 @@ else:
             icon=":material/group:",
         )
 
-st.subheader("Frente a las estrellas")
+st.subheader("Frente a las estrellas", anchor=False)
 stars = quality[quality["seccion"] == "estrellas"]
 shares = stars.pivot(index="medida", columns="modelo", values="valor").loc[list(STARS)]
 counts = stars.groupby("medida")["n"].first()
@@ -91,6 +93,7 @@ st.info(
     icon=":material/info:",
 )
 
-st.subheader("Costo")
-st.metric("Por cada 1.000 reseñas", f"{number(cost, 2)} USD", border=True, width=260)
+st.subheader("Costo", anchor=False)
+with st.container(key="facts-cost"):
+    st.metric("Por cada 1.000 reseñas", f"{number(cost, 2)} USD")
 st.caption("Equivalente en el nivel de pago de Gemini. La línea base no tiene costo por reseña.")

@@ -182,7 +182,7 @@ def test_gemini_client_request_and_response(fake_gemini):
             {"type": "text", "text": json.dumps({"reviews": [label(1)]})}]}],
         "usage": {"total_input_tokens": 10, "total_output_tokens": 5, "total_thought_tokens": 2},
     }))
-    client = GeminiClient(MODELS["flash-lite"], api_key="prueba", base_url=url)
+    client = GeminiClient(MODELS["flash-lite"], api_key="prueba", base_url=url, max_output_tokens=50)
     response = client.generate(SYSTEM_PROMPT, build_prompt(["Chegou tarde"]), BatchResponse)
 
     path, body = received[0]
@@ -190,6 +190,7 @@ def test_gemini_client_request_and_response(fake_gemini):
     assert body["model"] == "gemini-3.5-flash-lite"
     assert body["store"] is False
     assert body["generation_config"]["thinking_level"] == "minimal"
+    assert body["generation_config"]["max_output_tokens"] == 50
     assert body["response_format"]["mime_type"] == "application/json"
     assert (response.input_tokens, response.output_tokens) == (10, 7)
     assert parse_response(response.text, 1)[1].topics == ["demora"]

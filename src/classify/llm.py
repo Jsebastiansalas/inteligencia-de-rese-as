@@ -46,7 +46,7 @@ class LLMClient(Protocol):
 class GeminiClient:
     def __init__(
         self, spec: ModelSpec, api_key: str | None = None, base_url: str | None = None,
-        timeout: float = 60,
+        timeout: float = 60, max_output_tokens: int | None = None,
     ):
         from google import genai  # importación lenta
 
@@ -59,6 +59,9 @@ class GeminiClient:
             )
         self.spec = spec
         self.timeout = timeout
+        self.generation = {"thinking_level": spec.thinking}
+        if max_output_tokens:
+            self.generation["max_output_tokens"] = max_output_tokens
         # Un solo intento por llamada: los reintentos los hace el clasificador, que avisa en
         # pantalla. Los del SDK son silenciosos y también gastan cuota.
         options = {"retry_options": {"attempts": 1}}
@@ -77,7 +80,7 @@ class GeminiClient:
                     "mime_type": "application/json",
                     "schema": schema.model_json_schema(),
                 },
-                generation_config={"thinking_level": self.spec.thinking},
+                generation_config=self.generation,
                 store=False,  # no guardar la conversación en los servidores
                 timeout=self.timeout,
             )

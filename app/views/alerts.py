@@ -1,11 +1,11 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.common import BLUE, GRAY, LATE, ORANGE, load, show, style
+from app.common import GRAY, LATE, LEGEND, RED, TEAL, header, load, panel, show, style
 from src.insights.alerts import MIN_REVIEWS, detect_spikes
 
 cube = load("cube")
-st.markdown("Avisa cuando una semana es mucho peor que las 8 anteriores.")
+header("Semanas que se salieron de lo normal", "Avisa cuando una semana es mucho peor que las 8 anteriores.")
 
 a, b, c = st.columns(3)
 measure = a.segmented_control(
@@ -32,18 +32,20 @@ if shown.empty:
 alerts = shown[shown["alerta"]]
 
 fig = go.Figure()
-fig.add_scatter(x=shown.index, y=shown["esperada"], name="Lo normal", line={"color": GRAY, "width": 2},
+fig.add_scatter(x=shown.index, y=shown["esperada"], name="Lo normal", line={"color": GRAY, "width": 2, "dash": "dash"},
                 hovertemplate="%{y:.1%}")
-fig.add_scatter(x=shown.index, y=shown["tasa"], name=measure, line={"color": BLUE, "width": 2},
+fig.add_scatter(x=shown.index, y=shown["tasa"], name=measure, line={"color": TEAL, "width": 2.5},
                 hovertemplate="%{y:.1%}")
 fig.add_scatter(x=alerts.index, y=alerts["tasa"], name="Alerta", mode="markers", hoverinfo="skip",
-                marker={"color": ORANGE, "size": 11, "line": {"color": "white", "width": 2}})
-style(fig, 400, hovermode="x unified", legend={"orientation": "h", "y": 1.1, "x": 0})
+                marker={"color": RED, "size": 12, "line": {"color": "white", "width": 2}})
+style(fig, 420, hovermode="x unified", legend=LEGEND)
 fig.update_xaxes(showgrid=False, tickformat="%m/%Y", hoverformat="Semana del %d/%m/%Y")
 fig.update_yaxes(tickformat=".0%", rangemode="tozero")
-show(fig)
+with panel("weeks"):
+    st.subheader(f"{measure} por semana", anchor=False)
+    show(fig)
 
-st.subheader(f"{len(alerts)} semanas con alerta")
+st.subheader("1 semana con alerta" if len(alerts) == 1 else f"{len(alerts)} semanas con alerta", anchor=False)
 if len(alerts):
     table = alerts[["casos", "total", "tasa", "esperada", "z"]].reset_index()
     table[["tasa", "esperada"]] *= 100

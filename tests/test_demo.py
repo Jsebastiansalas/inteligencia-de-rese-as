@@ -18,7 +18,7 @@ class FakeClient:
     """Responde en orden lo que se le da; una excepción se lanza."""
 
     def __init__(self, *answers):
-        self.answers, self.prompts = list(answers), []
+        self.answers, self.prompts, self.options = list(answers), [], {}
 
     def generate(self, system, prompt, schema):
         self.prompts.append(prompt)
@@ -39,7 +39,7 @@ def demo(monkeypatch):
     def open_page(*answers, key="clave-falsa"):
         client = FakeClient(*answers or [LABEL])
         monkeypatch.setenv("GEMINI_API_KEY", key)
-        monkeypatch.setattr(llm, "GeminiClient", lambda *args, **kwargs: client)
+        monkeypatch.setattr(llm, "GeminiClient", lambda *args, **kwargs: client.options.update(kwargs) or client)
         live.shared_limit.clear()
         app = testing.AppTest.from_file(str(ROOT / "app" / "dashboard.py"), default_timeout=60).run()
         return app.switch_page("views/demo.py").run(), client
@@ -88,6 +88,7 @@ def test_demo_shows_the_classification(demo):
     assert app.text_area[0].value and not client.prompts
     submit(app)
     assert not app.exception and len(client.prompts) == 1
+    assert client.options["max_output_tokens"] == live.MAX_OUTPUT_TOKENS
     assert "Llegó roto." in [t.value for t in app.text]
 
 

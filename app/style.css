@@ -1,0 +1,57 @@
+[data-testid="stMainBlockContainer"] { max-width: 1180px; padding-top: 3rem; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { line-height: 1.15; }
+
+/* Menú */
+[data-testid="stSidebarHeader"]::before {
+  content: "Inteligencia de reseñas";
+  color: #fff; font-size: 1.1rem; font-weight: 650;
+}
+[data-testid="stSidebarNavLink"] { min-height: 2.5rem; }
+[data-testid="stSidebarNavLink"][aria-current="page"],
+[data-testid="stSidebarNavLink"][aria-current="page"]:hover { background: #F2B632; }
+[data-testid="stSidebarNavLink"][aria-current="page"] :is(p, span) { color: #0E3B3A; font-weight: 650; }
+[data-testid="stSidebar"] a:focus-visible,
+[data-testid="stSidebar"] button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Un panel blanco por pregunta */
+[class*="st-key-panel-"] { background: #fff; padding: 1.25rem 1.5rem; }
+
+/* El gris de Streamlit no llega al contraste mínimo */
+[data-testid="stMain"] [data-testid="stCaptionContainer"] { color: #4C6663; opacity: 1; }
+
+/* Cifras en una franja, no en tarjetas */
+[class*="st-key-facts"] [data-testid="stMetricValue"] {
+  font-size: 2rem; font-weight: 650; font-variant-numeric: tabular-nums;
+}
+[class*="st-key-facts"] [data-testid="stColumn"] [data-testid="stVerticalBlock"] { gap: 0.35rem; }
+[class*="st-key-facts"] [data-testid="stColumn"] + [data-testid="stColumn"] {
+  border-left: 1px solid #D3DEDB; padding-left: 1.25rem;
+}
+
+/* El resumen en español se lee primero */
+[class*="st-key-summary-"] [data-testid="stText"] { font-size: 1.1rem; font-weight: 600; }
+
+/* Estrellas: dos capas, la de encima recortada según la nota */
+.stars { position: relative; display: inline-block; font-size: 1.15rem; line-height: 1; letter-spacing: 1px; color: #C5D2CF; }
+.stars > span { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: nowrap; color: #C98500; }
+
+/* Con el menú abierto, una tableta no tiene ancho para paneles en paralelo */
+@media (max-width: 1100px) {
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [class*="st-key-panel-"]) { flex-wrap: wrap; }
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [class*="st-key-panel-"]) > [data-testid="stColumn"] { min-width: 100%; }
+  [class*="st-key-facts"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+  [class*="st-key-facts"] [data-testid="stColumn"] { min-width: 40%; }
+}
+@media (max-width: 768px) {
+  [data-testid="stMainBlockContainer"] { padding-top: 3.5rem; }
+  [data-testid="stSidebarNavLink"], .stButton button, .stFormSubmitButton button { min-height: 2.75rem; }
+  h1 { font-size: 1.6rem !important; }
+  [class*="st-key-panel-"] { padding: 1rem; }
+}
+@media (max-width: 640px) {
+  [class*="st-key-facts"] [data-testid="stColumn"] + [data-testid="stColumn"] {
+    border-left: 0; border-top: 1px solid #D3DEDB; padding: 0.75rem 0 0;
+  }
+  [class*="st-key-facts"] [data-testid="stColumn"] { min-width: 100%; }
+}

@@ -5,16 +5,20 @@ from collections import Counter
 from collections.abc import Iterable
 
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-DATE = re.compile(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}")
+DATE = re.compile(
+    r"(?<!\d)(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:20)?\d{2}(?!\d)"
+)
 # Ocho dígitos o más, juntos o separados por espacios, puntos, guiones, barras o paréntesis:
 # teléfonos, CPF y números de pedido.
 LONG_NUMBER = re.compile(r"(?<!\w)[(+]?\d(?:[\s().\-/]{0,2}\d){7,}(?!\w)")
 
 
 def _mask_number(match: re.Match) -> str:
-    # "15/08/2018 a 20/08/2018" también tiene muchos dígitos, pero son fechas.
+    # "15/08/2018 - 20/08/2018" también tiene muchos dígitos, pero son fechas. Se quitan todas antes
+    # de contar: un teléfono como 11.98.7654.3210 empieza de forma parecida.
     value = match.group()
-    return value if DATE.match(value) else "[número]"
+    rest, dates = DATE.subn("", value)
+    return value if dates and sum(c.isdigit() for c in rest) < 8 else "[número]"
 
 
 def mask_personal_data(text: str) -> str:

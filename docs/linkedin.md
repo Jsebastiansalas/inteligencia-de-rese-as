@@ -23,7 +23,6 @@ Son estimaciones con datos observados, no un experimento. En una empresa, el sig
 Herramientas: Python, DuckDB, scikit-learn, BERTopic, Gemini y Streamlit.
 
 🔗 Dashboard: [enlace]
-💻 Código: [enlace]
 
 ¿Qué hace tu empresa con las reseñas que recibe?
 

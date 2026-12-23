@@ -4,8 +4,15 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-from app.common import SEVERITY, number
-from app.live import MAX_CHARS, PER_VISIT, LimitReached, classify_one, shared_limit
+from app.common import SEVERITY, header, number, panel
+from app.live import (
+    MAX_CHARS,
+    MAX_OUTPUT_TOKENS,
+    PER_VISIT,
+    LimitReached,
+    classify_one,
+    shared_limit,
+)
 from src.classify.llm import MODELS, GeminiClient, RetryableError
 from src.classify.taxonomy import TAXONOMY
 from src.config import ROOT
@@ -24,8 +31,9 @@ EXAMPLES = {
     "En español": "Pedí una lámpara negra y me llegó una blanca. Quiero cambiarla.",
 }
 
-st.markdown(
-    "Escribe la reseña de un cliente y Gemini la clasifica al momento, con las mismas instrucciones "
+header(
+    "Prueba el clasificador con tu propia reseña",
+    "Escribe lo que diría un cliente y Gemini lo clasifica al momento, con las mismas instrucciones "
     "que usó para las quejas de este estudio."
 )
 load_dotenv(ROOT / ".env")
@@ -67,7 +75,7 @@ if sent:
     state["demo_used"] += 1
     try:
         with st.spinner("Clasificando…"):
-            client = GeminiClient(SPEC, timeout=20)
+            client = GeminiClient(SPEC, timeout=20, max_output_tokens=MAX_OUTPUT_TOKENS)
             state["demo_result"] = classify_one(text, client, SPEC, shared_limit())
     except LimitReached as limit:
         when = "Espera un minuto" if str(limit) == "minuto" else "Vuelve mañana"
@@ -81,7 +89,7 @@ if sent:
 
 if result := state.get("demo_result"):
     label = result.label
-    with st.container(border=True):
+    with panel("result"):
         st.caption("Reseña")
         st.text(result.text)
         st.caption("Resumen")
@@ -97,9 +105,9 @@ if result := state.get("demo_result"):
             if not label.topics:
                 st.badge("Ninguno", color="gray")
         c.caption("Gravedad")
-        c.badge(SEVERITY[label.severity], color="orange" if label.severity == 3 else "gray")
+        c.badge(SEVERITY[label.severity], color="red" if label.severity == 3 else "gray")
         st.caption(
-            f"Respondió en {number(result.seconds, 1)} s · costaría {number(result.usd, 5)} USD en el "
-            f"nivel de pago · {SPEC.model_id}"
+            f"Respondió en {number(result.seconds, 1)} s y costaría {number(result.usd, 5)} USD en el "
+            f"nivel de pago ({SPEC.model_id})."
         )
     st.caption("Puede equivocarse. En la página Calidad del modelo está cuánto acierta.")

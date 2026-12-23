@@ -164,6 +164,7 @@ src/         código reutilizable: carga, clasificación, evaluación, insights
 app/         dashboard en Streamlit, con datos agregados y 268 reseñas sin señales de datos personales
 tools/       herramienta para etiquetar reseñas a mano
 reports/     gráficos y capturas para este README
+DESIGN.md    colores, letra y criterios visuales del dashboard
 docs/        guion del video y texto para LinkedIn
 tests/       pruebas automáticas
 ```
