@@ -41,7 +41,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
   - `test_result_counts_only_after_its_limit`: un éxito entregado pronto no cuenta hasta su `limite`
   - `test_new_seller_gets_national_rate`
 
-### [ ] Tarea 4: simulación mes a mes (R4, R5, R7, A3)
+### [x] Tarea 4: simulación mes a mes (R4, R5, R7, A3)
 
 - **Crea:** `src/risk/backtest.py`, `tests/test_risk_backtest.py`
 - **Ofrece:**
@@ -56,7 +56,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
   - `test_model_learns_a_planted_signal`: con fallos ligados a la distancia, detecta más que el azar
   - `test_same_seed_same_scores` (parte de A9)
 
-### [ ] Tarea 5: medida y puerta (R8, R9, R10, A4, A5)
+### [x] Tarea 5: medida y puerta (R8, R9, R10, A4, A5)
 
 - **Crea:** `src/risk/evaluate.py`, `tests/test_risk_evaluate.py`
 - **Ofrece:**
