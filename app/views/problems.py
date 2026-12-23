@@ -21,12 +21,11 @@ from src.insights.problems import rank_problems, rate_over_time
 MIN_COMPLAINTS = 100
 
 complaints, cube = load("complaints"), load("cube")
-weight = complaints["peso"].iloc[0]
 
 header("De qué se quejan los clientes", "Los problemas que cuentan en sus reseñas, por orden de prioridad.")
 st.caption(
-    f"**Resultados orientativos.** Gemini clasificó {number(len(complaints))} quejas, una muestra al "
-    f"azar de {number(len(complaints) * weight)}. El modelo no siempre acierta."
+    f"**Resultados orientativos.** Gemini clasificó las {number(len(complaints))} quejas, pero no siempre "
+    "acierta."
 )
 st.page_link("views/quality.py", label="Ver cuánto acierta el modelo")
 
@@ -91,7 +90,7 @@ with panel("trend"):
             fig.update_xaxes(showgrid=False)
             fig.update_yaxes(rangemode="tozero", title={"text": "Quejas por cada 100 reseñas", "standoff": 15})
             show(fig, pd.DataFrame(data).rename_axis("Trimestre"))
-            st.caption("Las barras verticales son el margen de error por trabajar con una muestra.")
+            st.caption("Las barras verticales indican cuánto puede variar cada cifra por azar. No incluyen los errores de Gemini.")
         else:
             st.info("Ningún trimestre tiene 1.000 reseñas con estos filtros.")
 
@@ -100,9 +99,9 @@ table = ranking[["quejas", "cuota", "margen", "gravedad", "no_a_tiempo"]].reset_
 table[["cuota", "margen", "no_a_tiempo"]] *= 100
 column = st.column_config.NumberColumn
 st.dataframe(table, hide_index=True, column_config={
-    "problema": "Problema", "quejas": "Quejas en la muestra",
+    "problema": "Problema", "quejas": "Quejas",
     "cuota": column("% de las quejas", format="%.1f %%"),
-    "margen": column("Margen (±)", format="%.1f"),
+    "margen": column("Margen (±)", format="%.1f", help="Cuánto puede variar por azar"),
     "gravedad": column("Gravedad (1 a 3)", format="%.1f", help="La estima Gemini"),
     "no_a_tiempo": column("% no a tiempo", format="%.0f %%"),
 })

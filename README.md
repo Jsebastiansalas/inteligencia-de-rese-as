@@ -34,13 +34,12 @@ Gemini lee cada queja y devuelve sus problemas, la gravedad y un resumen en espa
 
 - **"No recibido" es el problema prioritario**: el 24 % de las quejas. Bajó a la mitad desde principios de
   2018.
-- **"Producto equivocado" va en aumento:** de 1,7 a 2,7 quejas por cada 100 reseñas entre finales de 2017 y
+- **"Producto equivocado" va en aumento:** de 1,8 a 2,7 quejas por cada 100 reseñas entre finales de 2017 y
   mediados de 2018. Mejorar la logística no lo resuelve: hay que revisar anuncios y preparación de pedidos.
 - **Lo que escriben los clientes coincide con los datos de entrega:** el 79 % de los "no recibido" son
-  pedidos que no llegaron a tiempo, frente al 6 % de los "producto equivocado".
+  pedidos que no llegaron a tiempo, frente al 5 % de los "producto equivocado".
 
-⚠️ **Resultado orientativo.** Sale de una muestra al azar de 8.350 de las 14.445 quejas, y el modelo no siempre
-acierta (ver la sección siguiente).
+⚠️ **Resultado orientativo.** Gemini clasificó las 14.445 quejas, pero no siempre acierta (ver la sección siguiente).
 
 ## Cuánto acierta el modelo
 
@@ -112,7 +111,7 @@ flowchart LR
 | Riesgo de retraso | Simulación mes a mes con meses reservados para una sola prueba final; no superó el listón | [06_delay_risk](notebooks/06_delay_risk.ipynb) |
 
 **Costo del LLM:** unos 0,18 USD por cada 1.000 reseñas con `gemini-3.5-flash-lite`, a precios de diciembre
-de 2026. Las 14.445 quejas costarían unos 2,60 USD.
+de 2026. Clasificar las 14.445 quejas equivale a unos 2,60 USD.
 
 ## El dashboard
 
@@ -130,7 +129,6 @@ y revisadas después una por una.
 - **La evaluación del LLM es pequeña.** Son 52 reseñas etiquetadas por una sola persona. El siguiente paso es
   que dos personas etiqueten las mismas y acuerden las diferencias. Las estrellas no bastan como referencia: en las reseñas de 3
   estrellas, el texto suele ser una queja o un elogio claro.
-- **Falta clasificar el resto de las quejas.** Los porcentajes por problema pueden cambiar un poco.
 - **No prueba causa y efecto.** Los pedidos se compararon con otros parecidos, pero puede haber diferencias
   que los datos no muestran.
 - **Atender un pedido en riesgo no garantiza salvarlo.** Los datos no lo dicen; haría falta un experimento.
