@@ -1,4 +1,4 @@
-"""Una fila por pedido, con lo que se sabía al comprar y si la entrega falló.
+"""Una fila por pedido, con sus datos de compra, su estado a los 7 días y si la entrega falló.
 
 Fallo: 7 días después de la fecha prometida, el cliente seguía sin el pedido. Incluye los que nunca
 llegaron. Definiciones en specs/001-riesgo-de-retraso/spec.md, sección 4.
@@ -12,6 +12,7 @@ import pandas as pd
 from src.config import DB_PATH
 
 GRACE = pd.Timedelta(days=7)
+REVIEW = pd.Timedelta(days=7)  # días entre la compra y la revisión
 EXCLUDED = ["canceled", "unavailable"]
 
 ORDERS_SQL = """
@@ -23,6 +24,7 @@ WITH places AS (
 ), basket AS (
     SELECT i.order_id, arg_min(i.seller_id, i.order_item_id) AS seller_id,
         arg_min(i.product_id, i.order_item_id) AS product_id,
+        arg_min(i.shipping_limit_date, i.order_item_id)::DATE AS limite_envio,
         sum(i.price) AS precio, sum(i.freight_value) AS flete, count(*) AS productos,
         sum(p.product_weight_g) AS peso,
         sum(p.product_length_cm * p.product_height_cm * p.product_width_cm) AS volumen
@@ -36,7 +38,7 @@ SELECT o.order_id, o.order_status AS status,
     o.order_delivered_customer_date::DATE AS entregada,
     b.seller_id, c.customer_state AS estado, s.seller_state AS estado_vendedor,
     coalesce(t.product_category_name_english, p.product_category_name) AS categoria,
-    b.precio, b.flete, b.productos, b.peso, b.volumen,
+    b.limite_envio, b.precio, b.flete, b.productos, b.peso, b.volumen,
     -- Distancia en línea recta, en km (haversine)
     2 * 6371 * asin(sqrt(pow(sin((cp.lat - sp.lat) / 2), 2)
         + cos(cp.lat) * cos(sp.lat) * pow(sin((cp.lng - sp.lng) / 2), 2))) AS distancia
@@ -53,7 +55,10 @@ ORDER BY dia, o.order_id
 
 
 def label_orders(df: pd.DataFrame) -> pd.DataFrame:
-    """Deja los pedidos que cuentan y marca los fallos. `llego` separa tarde de nunca."""
+    """Deja los pedidos que cuentan, marca los fallos y su estado al empezar el día de revisión.
+
+    `llego` separa los que llegaron tarde de los que nunca llegaron.
+    """
     never = df["entregada"].isna()
     counts = (
         ~df["status"].isin(EXCLUDED)
@@ -65,6 +70,9 @@ def label_orders(df: pd.DataFrame) -> pd.DataFrame:
     df["limite"] = df["prometida"] + GRACE
     df["llego"] = df["entregada"].notna()
     df["fallo"] = ~df["llego"] | (df["entregada"] > df["limite"])
+    df["revision"] = df["dia"] + REVIEW
+    df["sin_despachar"] = df["transportista"].isna() | (df["transportista"] >= df["revision"])
+    df["entregado"] = df["entregada"] < df["revision"]
     return df
 
 

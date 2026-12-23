@@ -7,7 +7,7 @@ from src.risk.orders import label_orders, load_orders
 
 def order(name, delivered, status="delivered"):
     return {
-        "order_id": name, "status": status, "prometida": pd.Timestamp("2018-01-10"),
+        "order_id": name, "status": status, "dia": pd.Timestamp("2018-01-01"), "transportista": pd.NaT, "prometida": pd.Timestamp("2018-01-10"),
         "entregada": pd.Timestamp(delivered) if delivered else pd.NaT, "seller_id": "s1",
     }
 
@@ -28,6 +28,15 @@ def test_excluded_orders():
         order("no_disponible", None, "unavailable"), order("sin_fecha", None), no_products,
     ]))
     assert list(df["order_id"]) == ["bien"]
+
+
+def test_dispatched_on_review_day_is_not_known_yet():
+    rows = [order("vispera", None, "shipped"), order("mismo_dia", None, "shipped"), order("llego", "2018-01-07")]
+    df = pd.DataFrame(rows).assign(transportista=pd.to_datetime(["2018-01-07", "2018-01-08", "2018-01-05"]))
+    df = label_orders(df).set_index("order_id")
+    assert (df["revision"] == pd.Timestamp("2018-01-08")).all()
+    assert df["sin_despachar"].to_dict() == {"vispera": False, "mismo_dia": True, "llego": False}
+    assert df["entregado"].to_dict() == {"vispera": False, "mismo_dia": False, "llego": True}
 
 
 @pytest.fixture
@@ -51,8 +60,9 @@ def db_path(tmp_path):
             CREATE TABLE category_translation AS SELECT 'brinquedos' product_category_name,
                 'toys' product_category_name_english;
             CREATE TABLE order_items AS SELECT * FROM (VALUES
-                ('o1', 2, 'p2', 's2', 30.0, 5.0), ('o1', 1, 'p1', 's1', 50.0, 10.0))
-                t(order_id, order_item_id, product_id, seller_id, price, freight_value);
+                ('o1', 2, 'p2', 's2', 30.0, 5.0, TIMESTAMP '2018-01-09 10:00:00'),
+                ('o1', 1, 'p1', 's1', 50.0, 10.0, TIMESTAMP '2018-01-05 10:00:00'))
+                t(order_id, order_item_id, product_id, seller_id, price, freight_value, shipping_limit_date);
             -- La última coordenada de cada código está mal registrada: la mediana la ignora
             CREATE TABLE geolocation AS SELECT * FROM (VALUES
                 ('01000', -23.55, -46.63), ('01000', -23.55, -46.63), ('01000', 40.0, 10.0),
@@ -69,6 +79,7 @@ def test_first_seller_counts(db_path):
     assert (row["peso"], row["volumen"]) == (500, 3000)  # el producto sin peso no borra el del otro
     assert row["dia"] == pd.Timestamp("2018-01-01") and row["entregada"] == pd.Timestamp("2018-01-18")
     assert row["fallo"] and row["llego"]
+    assert row["limite_envio"] == pd.Timestamp("2018-01-05")
 
 
 def test_distance_ignores_wrong_coordinates(db_path):
