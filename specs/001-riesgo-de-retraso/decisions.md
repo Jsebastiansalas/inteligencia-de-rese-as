@@ -62,3 +62,27 @@ la fecha prometida.
 Es una exploración, no una prueba: atiende más pedidos que el 10 % de la regla y se vio después de saber que los
 modelos fallaban. En febrero de 2018 reunió solo el 23,4 % de los fallos. Usarla exige cambiar en la especificación
 el momento de la decisión, el requisito R2 y la regla rival.
+
+## Versión 2: revisar a los 7 días de la compra
+
+### Elección con los meses de desarrollo
+
+Parte de los fallos detectados al atender el 10 % de los pedidos:
+
+| Opción | Total | Llegó tarde | Nunca llegó |
+|---|---|---|---|
+| Azar | 10,2 % | | |
+| Regla de la compra (versión 1) | 22,8 % | 24,7 % | 17,6 % |
+| Regla ruta | 31,8 % | 29,1 % | 39,1 % |
+| Regla vendedor | 30,7 % | 25,9 % | 44,0 % |
+| **Regla plazo** | **32,3 %** | 29,5 % | 40,0 % |
+| Regresión logística | 31,8 % | 28,5 % | 40,8 % |
+| Árboles potenciados | 30,0 % | 25,8 % | 41,6 % |
+
+- **Primera puerta, ¿modelo o regla?** Regla. La regresión queda 0,5 puntos por debajo (IC 95 %: -1,7 a 1,0) y los
+  árboles, 2,3 (IC 95 %: -4,2 a 0,3). No se usa ninguna de las tres variantes permitidas: harían falta más de 5 puntos
+  y en la versión 1 la mejor variante sumó 0,2.
+- **Método congelado: `regla_plazo`.** Primero los pedidos sin despachar, por días vencidos del límite de envío y, si
+  empatan, por los fallos recientes de su ruta.
+- **Indicio para la segunda puerta:** la regla detecta 9,4 puntos más que decidir al comprar (IC 95 %: 3,3 a 16,5) y gana
+  en 4 de los 5 meses. Es optimista, porque la idea salió de estos mismos meses. En febrero de 2018 pierde por 5,5.

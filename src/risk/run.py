@@ -16,6 +16,7 @@ from src.risk.orders import load_orders
 DEVELOPMENT = list(pd.date_range("2017-10-01", "2018-02-01", freq="MS"))
 RESERVED = list(pd.date_range("2018-03-01", "2018-08-01", freq="MS"))
 MODELS = ["logistica", "arboles"]
+METHOD = "regla_plazo"  # elegido con los meses de desarrollo; motivos en specs/001-riesgo-de-retraso/decisions.md
 TREES_GAIN = 0.02  # lo que deben mejorar los árboles para preferirlos a la regresión
 
 

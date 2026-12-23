@@ -80,7 +80,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 
 ## Fase 1B: revisar a los 7 días (versión 2)
 
-### [ ] Tarea 6B: estado del pedido a los 7 días (R2, R3, A2, A11)
+### [x] Tarea 6B: estado del pedido a los 7 días (R2, R3, A2, A11)
 
 - **Cambia:** `src/risk/orders.py`, `src/risk/features.py` y sus pruebas
 - **Ofrece:**
@@ -95,7 +95,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
   - `test_seller_queue_counts_only_undispatched_orders`
 - **Comprobación con datos reales:** en desarrollo, 12,2 % sin despachar y 16,6 % ya entregados
 
-### [ ] Tarea 6C: reglas nuevas y puerta reutilizable (R5, R7, R8, R10, A4, A5, A12)
+### [x] Tarea 6C: reglas nuevas y puerta reutilizable (R5, R7, R8, R10, A4, A5, A12)
 
 - **Cambia:** `src/risk/backtest.py`, `src/risk/evaluate.py` y sus pruebas
 - **Ofrece:**
@@ -107,7 +107,7 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
   - `test_delivered_orders_go_last` (A4), con las reglas y con ambos modelos
   - `test_gate_needs_the_three_conditions` (A5) se conserva; `test_four_points_keep_the_rule` (A12) se agrega
 
-### [ ] Tarea 6D: elegir el método (R6, R7, R10)
+### [x] Tarea 6D: elegir el método (R6, R7, R10)
 
 - **Cambia:** `src/risk/run.py` y `decisions.md`
 - **Hace:** compara reglas y modelos con los meses de desarrollo y aplica la primera puerta
