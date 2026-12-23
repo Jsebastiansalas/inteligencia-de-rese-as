@@ -7,13 +7,13 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 
 ## Fase 1: ¿sirve el modelo?
 
-### [ ] Tarea 1: coordenadas en la base
+### [x] Tarea 1: coordenadas en la base
 
 - **Cambia:** `src/config.py` (`OLIST_FILES["geolocation"]`), `tests/test_load.py` (CSV falso)
 - **Prueba:** `test_load_creates_tables_and_enriched_view` exige `counts["geolocation"] == 1`
 - **Después:** `uv run python -m src.data.load` y comprobar que `reviews_enriched` conserva sus filas
 
-### [ ] Tarea 2: pedidos y fallo (R1, A1)
+### [x] Tarea 2: pedidos y fallo (R1, A1)
 
 - **Crea:** `src/risk/__init__.py`, `src/risk/orders.py`, `tests/test_risk_orders.py`
 - **Ofrece:**

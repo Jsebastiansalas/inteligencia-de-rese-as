@@ -26,6 +26,8 @@ FAKE_CSVS = {
     "sellers": "seller_id,seller_zip_code_prefix,seller_city,seller_state\ns1,13000,campinas,SP\n",
     "category_translation": "product_category_name,product_category_name_english\n"
     "beleza_saude,health_beauty\n",
+    "geolocation": "geolocation_zip_code_prefix,geolocation_lat,geolocation_lng,geolocation_city,"
+    "geolocation_state\n01000,-23.5,-46.6,sao paulo,SP\n",
 }
 
 
@@ -45,6 +47,7 @@ def test_load_creates_tables_and_enriched_view(raw_dir, tmp_path):
 
     assert counts["order_reviews"] == 1
     assert counts["reviews_enriched"] == 1
+    assert counts["geolocation"] == 1
 
     with duckdb.connect(str(db_path)) as con:
         row = con.execute(
