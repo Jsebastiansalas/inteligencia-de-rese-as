@@ -76,17 +76,52 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 - **Crea:** `src/risk/run.py` (comando `develop`), `specs/001-riesgo-de-retraso/decisions.md`
 - **Hace:** compara las tres reglas y los dos modelos de octubre de 2017 a febrero de 2018, y anota cada variante
 - **Prueba:** `test_develop_never_reads_reserved_months`: el comando falla si recibe un mes de marzo a agosto de 2018
-- **Resultado:** ningún modelo supera a la regla. Ver [decisions.md](decisions.md); la tarea 7 queda en pausa
+- **Resultado:** ningún modelo supera a la regla. Ver [decisions.md](decisions.md). De ahí sale la versión 2
+
+## Fase 1B: revisar a los 7 días (versión 2)
+
+### [ ] Tarea 6B: estado del pedido a los 7 días (R2, R3, A2, A11)
+
+- **Cambia:** `src/risk/orders.py`, `src/risk/features.py` y sus pruebas
+- **Ofrece:**
+  - `label_orders` agrega `revision`, `sin_despachar` y `entregado`; `load_orders`, además, `limite_envio`
+  - `failure_rate`, `overdue_share` y las demás reciben `now: pd.Series`, el día de referencia
+  - `build_features(orders) -> pd.DataFrame`, ahora a fecha de `revision`, con `sin_despachar`, `dias_vencidos`,
+    `dias_despachado`, `cola_vendedor` y `margen` (los días que sobran). Incluye `fallos_ruta_compra`
+- **Pruebas:**
+  - `test_dispatched_on_review_day_is_not_known_yet` (A11)
+  - `test_future_does_not_change_features` (A2), ahora desde el día de revisión
+  - `test_purchase_rule_ignores_the_week_after`: cambiar esa semana no altera `fallos_ruta_compra`
+  - `test_seller_queue_counts_only_undispatched_orders`
+- **Comprobación con datos reales:** en desarrollo, 12,2 % sin despachar y 16,6 % ya entregados
+
+### [ ] Tarea 6C: reglas nuevas y puerta reutilizable (R5, R7, R8, R10, A4, A5, A12)
+
+- **Cambia:** `src/risk/backtest.py`, `src/risk/evaluate.py` y sus pruebas
+- **Ofrece:**
+  - `rule_scores(orders, features) -> pd.DataFrame`: `regla_compra, regla_ruta, regla_vendedor, regla_plazo`
+  - `gate(pred, a: str, b: str) -> dict[str, bool]`
+- **Pruebas:**
+  - `test_rules_put_undispatched_orders_first`
+  - `test_overdue_rule_breaks_ties_with_the_route`
+  - `test_delivered_orders_go_last` (A4), con las reglas y con ambos modelos
+  - `test_gate_needs_the_three_conditions` (A5) se conserva; `test_four_points_keep_the_rule` (A12) se agrega
+
+### [ ] Tarea 6D: elegir el método (R6, R7, R10)
+
+- **Cambia:** `src/risk/run.py` y `decisions.md`
+- **Hace:** compara reglas y modelos con los meses de desarrollo y aplica la primera puerta
+- **Termina cuando:** `METHOD` está escrito y guardado en un commit, con el motivo en `decisions.md`
 
 ### [ ] Tarea 7: abrir los meses reservados (R6, R10, R11, R22, A9)
 
 - **Agrega:** comando `reserve` en `src/risk/run.py`
 - **Prueba:** `test_reserve_refuses_a_different_choice`: con otra huella guardada, termina con error y no escribe nada
-- **Hace:** una ejecución, el resultado de la puerta en `decisions.md` y una segunda ejecución idéntica para A9
+- **Hace:** compara el método elegido con `regla_compra` en una ejecución, el resultado de la puerta en `decisions.md` y una segunda ejecución idéntica para A9
 
 > **PAUSA.** Te enseño el resultado, sea cual sea. Si no pasa, se salta a la tarea 11.
 
-## Fase 2: página y simulador, solo si pasa
+## Fase 2: página y simulador, solo si se supera la segunda puerta
 
 ### [ ] Tarea 8: cuentas del simulador (R18, R19, R20, A6, A7)
 
@@ -102,10 +137,11 @@ Para correr una prueba: `uv run --all-extras pytest tests/test_risk_orders.py -v
 
 ### [ ] Tarea 9: motivos y archivos publicados (R13, R15, R21, A8)
 
-- **Crea:** `src/risk/reasons.py`, comando `export`, `tests/test_risk_export.py`
-- **Ofrece:** `reasons(model, rows, typical: pd.Series, top: int = 3) -> list[list[str]]`
+- **Crea:** comando `export` y `tests/test_risk_export.py`. `src/risk/reasons.py`, solo si gana un modelo
+- **Ofrece:** los motivos de cada pedido, hasta tres frases con su dato
 - **Pruebas:**
-  - `test_reasons_point_to_the_planted_signal`: si solo importa la distancia, es el primer motivo
+  - `test_reasons_match_the_order`: un pedido despachado nunca dice «sin despachar». Con un modelo, además, el primer
+    motivo es la señal plantada
   - `test_published_files_have_no_identifiers` (A8): lista cerrada de columnas permitidas, sobre los archivos reales de
     `app/data`
 
