@@ -5,8 +5,10 @@ import pytest
 
 testing = pytest.importorskip("streamlit.testing.v1")
 
+from app import common
+from app.common import number
 from src.config import ROOT
-from src.insights.export import build_cube, build_examples
+from src.insights.export import build_cube, build_examples, build_sellers
 
 DASHBOARD = str(ROOT / "app" / "dashboard.py")
 
@@ -47,9 +49,54 @@ def test_cube_keeps_totals_and_has_no_review_text():
         "text": "privado",
     })
     cube = build_cube(reviews)
-    assert len(cube) == 2 and cube["reseñas"].sum() == 3 and cube["malas"].sum() == 1
+    assert len(cube) == 3 and cube["reseñas"].sum() == 3 and cube["malas"].sum() == 1
     assert cube["suma_notas"].sum() == 10
     assert "text" not in cube and "sin categoría" in set(cube["categoria"])
+
+
+def test_months_follow_the_calendar_and_not_the_start_of_the_week():
+    reviews = pd.DataFrame({
+        "review_creation_date": pd.to_datetime(["2018-02-28", "2018-03-01"]),  # la misma semana
+        "customer_state": "SP", "product_category": "toys", "delay_group": "A tiempo",
+        "is_negative": [False, True], "review_score": [5, 1],
+    })
+    cube = build_cube(reviews)
+    assert cube["semana"].nunique() == 1
+    assert cube.groupby(cube["fecha"].dt.month)["malas"].sum().to_dict() == {2: 0, 3: 1}
+
+
+def test_published_cube_reaches_the_last_day_of_the_data():
+    cube = pd.read_parquet(ROOT / "app" / "data" / "cube.parquet")
+    assert cube["fecha"].max() == pd.Timestamp("2018-08-31")
+    assert (cube["fecha"] - cube["semana"]).dt.days.between(0, 6).all()
+
+
+def test_worst_streaks_are_separate_rises():
+    months = pd.date_range("2018-01-01", periods=7, freq="MS")
+    rate = pd.Series([0.10, 0.18, 0.12, 0.23, 0.19, 0.10, 0.11], index=months)
+    # mayo (0,19) es peor que febrero (0,18), pero es la bajada de la misma racha
+    assert common.worst_streaks(rate).index.month.tolist() == [4, 2]
+
+
+def test_late_share_ignores_orders_without_delivery():
+    reviews = pd.DataFrame({
+        "seller_id": "s", "seller_state": "SP", "is_negative": [True, False, False, False],
+        "delay_group": ["Más de 7 días tarde", "A tiempo", "Sin entrega registrada", "Sin entrega registrada"],
+    })
+    assert build_sellers(reviews, min_reviews=1)["tasa_tarde"].tolist() == [0.5]
+
+
+def test_zero_is_never_shown_as_negative():
+    assert number(-0.0, 1) == number(-0.04, 1) == "0,0"
+    assert number(-1234.5, 1) == "-1.234,5"
+
+
+def test_chosen_problems_survive_a_filter_change():
+    app = testing.AppTest.from_file(DASHBOARD, default_timeout=60).run()
+    app.switch_page("views/problems.py").run()
+    app.multiselect[2].set_value(["Mala calidad"]).run()
+    app.multiselect[0].set_value(["SP"]).run()
+    assert not app.exception and app.multiselect[2].value == ["Mala calidad"]
 
 
 def test_problems_page_filters():

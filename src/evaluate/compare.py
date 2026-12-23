@@ -89,6 +89,7 @@ def mean_interval(values, n_boot: int = 2000, seed: int = 42) -> tuple[float, fl
 
 
 def sentiment_scores(true: pd.Series, predicted: pd.Series, weight: pd.Series) -> dict:
+    """Resultados en la muestra y, en los `ponderado`, con las proporciones reales de estrellas."""
     low, high = macro_f1_interval(true, predicted)
     hits = true.to_numpy() == predicted.to_numpy()
     hits_low, hits_high = mean_interval(hits)
@@ -98,10 +99,10 @@ def sentiment_scores(true: pd.Series, predicted: pd.Series, weight: pd.Series) -
         "aciertos": hits.mean(),
         "aciertos_bajo": hits_low,
         "aciertos_alto": hits_high,
+        "aciertos_ponderado": np.average(hits, weights=weight),
         "sentimiento_f1": f1_score(true, predicted, **f1),
         "ic95_bajo": low,
         "ic95_alto": high,
-        # Con las proporciones reales de reseñas positivas y negativas
         "sentimiento_f1_ponderado": f1_score(true, predicted, sample_weight=weight, **f1),
     }
 

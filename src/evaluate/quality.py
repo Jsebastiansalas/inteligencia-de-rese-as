@@ -45,6 +45,9 @@ def manual_evaluation(gold: pd.DataFrame, baseline: pd.DataFrame, llm: pd.DataFr
     rows = [
         ["manual", model, "sentimiento", r["aciertos"], r["aciertos_bajo"], r["aciertos_alto"], r["reseñas"]]
         for model, r in table.iterrows()
+    ] + [
+        ["manual_ponderado", model, "sentimiento", r["aciertos_ponderado"], None, None, r["reseñas"]]
+        for model, r in table.iterrows()
     ]
     both = gold.merge(llm, on="review_id", suffixes=("", "_llm"))
     true, predicted = both["topics"].tolist(), both["topics_llm"].tolist()

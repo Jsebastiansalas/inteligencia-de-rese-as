@@ -1,7 +1,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from app.common import GRAY, LATE, LEGEND, RED, TEAL, header, load, panel, show, style
+from app.common import GRAY, LATE, LEGEND, NO_DELIVERY, RED, TEAL, header, load, panel, show, style
 from src.insights.alerts import MIN_REVIEWS, detect_spikes
 
 cube = load("cube")
@@ -19,6 +19,7 @@ if states:
 if measure == "Malas reseñas":
     cases = cube["malas"]
 else:
+    cube = cube[cube["entrega"] != NO_DELIVERY]
     cases = cube["reseñas"].where(cube["entrega"].isin(LATE), 0)
 
 weekly = cube.assign(casos=cases).groupby("semana").agg(casos=("casos", "sum"), total=("reseñas", "sum"))

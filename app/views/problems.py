@@ -14,6 +14,7 @@ from app.common import (
     show,
     style,
 )
+from src.classify.taxonomy import TAXONOMY
 from src.insights.problems import rank_problems, rate_over_time
 
 MIN_COMPLAINTS = 100
@@ -63,9 +64,11 @@ st.caption(
 
 with panel("trend"):
     st.subheader("Cómo evoluciona cada problema", anchor=False)
-    names = {row["problema"]: topic for topic, row in rank_problems(complaints).iterrows()}
-    default = [n for n in ["No recibido", "Producto equivocado"] if n in names]
-    chosen = st.multiselect("Problemas (hasta 3)", list(names), default=default, max_selections=3)
+    # En orden fijo: si dependiera de los filtros, la selección se perdería al cambiarlos
+    names = {name: topic for topic, (name, _) in TAXONOMY.items()}
+    chosen = st.multiselect(
+        "Problemas (hasta 3)", list(names), default=["No recibido", "Producto equivocado"], max_selections=3
+    )
     if chosen:
         weekly = cube.groupby("semana")["reseñas"].sum()
         fig = go.Figure()

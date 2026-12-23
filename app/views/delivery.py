@@ -1,14 +1,15 @@
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
 from app.common import (
     DELIVERY_ORDER,
     INK_SOFT,
-    LATE,
     TEAL,
     bars,
     facts,
     header,
+    late_share,
     load,
     number,
     panel,
@@ -25,7 +26,7 @@ header(
     "Cómo influye la entrega en las reseñas",
     "Filtra por fecha, estado o categoría para ver dónde se concentran los retrasos.",
 )
-first, last = cube["semana"].min().date(), cube["semana"].max().date()
+first, last = cube["fecha"].min().date(), cube["fecha"].max().date()
 
 a, b, c = st.columns(3)
 dates = a.date_input("Fechas", (first, last), first, last, format="DD/MM/YYYY")
@@ -33,7 +34,7 @@ states = b.multiselect("Estado del cliente", sorted(cube["estado"].unique()), pl
 categories = c.multiselect("Categoría", sorted(cube["categoria"].unique()), placeholder="Todas")
 
 if len(dates) == 2:
-    cube = cube[cube["semana"].dt.date.between(*dates)]
+    cube = cube[cube["fecha"].dt.date.between(*dates)]
 if states:
     cube = cube[cube["estado"].isin(states)]
 if categories:
@@ -42,11 +43,11 @@ if cube.empty:
     st.warning("No hay reseñas con estos filtros.")
     st.stop()
 
-total, late = cube["reseñas"].sum(), cube[cube["entrega"].isin(LATE)]
+total, share = cube["reseñas"].sum(), late_share(cube)
 facts([
     ("Reseñas", number(total), "con los filtros elegidos"),
     ("Malas reseñas", percent(cube["malas"].sum() / total), "con 1 o 2 estrellas"),
-    ("Entregados tarde", percent(late["reseñas"].sum() / total), "después de la fecha prometida"),
+    ("Entregados tarde", "sin datos" if pd.isna(share) else percent(share), "de los que llegaron"),
 ])
 
 with panel("delivery"):
@@ -56,7 +57,7 @@ with panel("delivery"):
     show(bars(by_delivery.loc[groups], 300, bad=tuple(DELIVERY_ORDER[1:])))
 
 by_state = rates(cube, "estado")
-by_state["tarde"] = (late.groupby("estado")["reseñas"].sum() / by_state["reseñas"]).fillna(0)
+by_state["tarde"] = pd.Series({state: late_share(group) for state, group in cube.groupby("estado")})
 by_state = by_state[by_state["reseñas"] >= MIN_REVIEWS]
 
 left, right = st.columns(2, gap="medium")

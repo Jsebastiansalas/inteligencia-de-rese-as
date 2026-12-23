@@ -38,6 +38,16 @@ def test_manual_evaluation_scores_models_and_topics(evaluation):
     assert delay["problema:precision"] == 1 and delay["problema:recall"] == 0.5
 
 
+def test_weighted_accuracy_restores_the_real_proportions():
+    gold = pd.DataFrame({"review_id": ["a", "b"], "sentiment": ["negativo", "positivo"],
+                         "weight": [1.0, 9.0], "topics": [[], []]})
+    baseline = pd.DataFrame({"review_id": ["a", "b"], "predicted": "negativo"})
+    llm = pd.DataFrame({"review_id": ["a", "b"], "sentiment": "positivo", "topics": [[], []]})
+    out = manual_evaluation(gold, baseline, llm)
+    weighted = out[out["seccion"] == "manual_ponderado"].set_index("modelo")["valor"]
+    assert weighted[LLM] == pytest.approx(0.9) and weighted[BASELINE] == pytest.approx(0.1)
+
+
 def test_topic_interval_contains_the_score(evaluation):
     f1 = evaluation[evaluation["seccion"] == "problema:f1"].set_index("medida")
     overall = f1.loc["global (micro)"]

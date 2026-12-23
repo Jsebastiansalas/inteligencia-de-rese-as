@@ -14,7 +14,7 @@ Lo que encontré:
 🏪 51 de 3.078 vendedores reciben el 13 % de las reseñas, pero el 20 % de las malas.
 🔔 Una alerta semanal simple habría señalado dos crisis, en diciembre de 2017 y marzo de 2018.
 
-También uso Gemini para leer las quejas en portugués, detectar sus problemas y resumirlas en español. Cuesta unos 0,18 dólares por cada 1.000 reseñas. En 52 reseñas que etiqueté a mano acertó el sentimiento en el 85 %, frente al 65 % de un modelo clásico.
+También uso Gemini para leer las quejas en portugués, detectar sus problemas y resumirlas en español. Cuesta unos 0,18 dólares por cada 1.000 reseñas. En 52 reseñas que etiqueté a mano, con más quejas de lo normal, acertó el sentimiento en el 85 %, frente al 65 % de un modelo clásico.
 
 Lo que más me enseñó: etiqueté los problemas dos veces, a ciegas, y mis dos rondas solo coincidieron con un F1 de 0,60. Gemini logró 0,54. Antes de culpar al modelo, hay que medir la referencia.
 

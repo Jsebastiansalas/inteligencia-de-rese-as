@@ -17,7 +17,8 @@ CSS = Path(__file__).with_name("style.css")
 ON_TIME = "A tiempo"
 LATE = ["1-7 días tarde", "Más de 7 días tarde"]
 SEVERITY = {0: "Sin problema", 1: "Leve", 2: "Media", 3: "Grave"}
-DELIVERY_ORDER = [ON_TIME, *LATE, "Sin entrega registrada"]
+NO_DELIVERY = "Sin entrega registrada"
+DELIVERY_ORDER = [ON_TIME, *LATE, NO_DELIVERY]
 
 
 @st.cache_data
@@ -27,7 +28,7 @@ def load(name: str) -> pd.DataFrame:
 
 def number(value: float, decimals: int = 0) -> str:
     """Formato en español: 1.234,5"""
-    return f"{value:,.{decimals}f}".translate(str.maketrans(",.", ".,"))
+    return f"{value:z,.{decimals}f}".translate(str.maketrans(",.", ".,"))  # la z evita "-0,0"
 
 
 def percent(value: float, decimals: int = 1) -> str:
@@ -38,6 +39,19 @@ def rates(cube: pd.DataFrame, by: str) -> pd.DataFrame:
     """Reseñas, malas reseñas y su proporción por grupo."""
     out = cube.groupby(by)[["reseñas", "malas"]].sum()
     return out.assign(tasa=out["malas"] / out["reseñas"])
+
+
+def late_share(cube: pd.DataFrame) -> float:
+    """Parte de los pedidos entregados que llegó tarde. Los que no llegaron no cuentan."""
+    counts = cube.groupby("entrega")["reseñas"].sum()
+    delivered = counts.drop(NO_DELIVERY, errors="ignore").sum()
+    return counts.reindex(LATE).sum() / delivered if delivered else float("nan")
+
+
+def worst_streaks(rate: pd.Series, n: int = 2) -> pd.Series:
+    """Los meses más altos de rachas distintas: cada uno supera al anterior y al siguiente."""
+    around = pd.concat([rate.shift(1), rate.shift(-1)], axis=1).max(axis=1)
+    return rate[rate > around].nlargest(n)
 
 
 def header(title: str, lead: str) -> None:

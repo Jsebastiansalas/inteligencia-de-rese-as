@@ -9,8 +9,8 @@ DATE = re.compile(
     r"(?<!\d)(?:0?[1-9]|[12]\d|3[01])[/.-](?:0?[1-9]|1[0-2])[/.-](?:20)?\d{2}(?!\d)"
 )
 # Ocho dígitos o más, juntos o separados por espacios, puntos, guiones, barras o paréntesis:
-# teléfonos, CPF y números de pedido.
-LONG_NUMBER = re.compile(r"(?<!\w)[(+]?\d(?:[\s().\-/]{0,2}\d){7,}(?!\w)")
+# teléfonos, CPF y números de pedido, también pegados a una palabra ("cel11987654321").
+LONG_NUMBER = re.compile(r"(?<!\d)[(+]?\d(?:[\s().\-/]{0,2}\d){7,}(?!\d)")
 
 
 def _mask_number(match: re.Match) -> str:

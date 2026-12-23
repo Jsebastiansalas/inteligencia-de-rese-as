@@ -9,6 +9,7 @@ STARS = {"negativo": "1 o 2 estrellas", "neutro": "3 estrellas", "positivo": "4 
 
 quality = load("quality")
 manual = quality[quality["seccion"] == "manual"].set_index("modelo")
+weighted = quality[quality["seccion"] == "manual_ponderado"].set_index("modelo")["valor"]
 labels = int(quality.loc[quality["seccion"] == "avance", "valor"].iloc[0])
 cost = quality.loc[quality["seccion"] == "costo", "valor"].iloc[0]
 
@@ -44,6 +45,13 @@ else:
         f"Sobre {int(manual['n'].iloc[0])} reseñas. **Sentimiento:** en cuántas coincide con la etiqueta. "
         "**F1:** 0 es lo peor y 1 es perfecto. El rango tiene en cuenta que son pocas. La línea base no "
         "detecta problemas."
+    )
+    st.info(
+        "**Estas reseñas tienen más quejas de lo normal, a propósito,** para tener ejemplos de cada problema. "
+        f"Con la proporción real de estrellas, el acierto en sentimiento sería de cerca del "
+        f"{percent(weighted['Gemini'], 0)} con Gemini y del {percent(weighted['Línea base'], 0)} con la línea "
+        "base. Es una cifra aproximada: depende de unas pocas reseñas positivas.",
+        icon=":material/balance:",
     )
     st.dataframe(
         pd.DataFrame({

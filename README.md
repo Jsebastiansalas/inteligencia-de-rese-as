@@ -47,7 +47,11 @@ Comparado con 52 reseñas etiquetadas a mano que no se usaron para ajustar el pr
 | | Línea base | Gemini | La persona consigo misma |
 |---|---|---|---|
 | Aciertos en sentimiento | 65 % (52–79) | **85 %** (75–94) | 94 % |
+| Aciertos con la proporción real de estrellas | ≈ 75 % | ≈ 94 % | – |
 | F1 al detectar problemas | no los detecta | **0,54** (0,43–0,64) | 0,60 (0,48–0,72) |
+
+La muestra tiene más quejas de lo normal, a propósito, para tener ejemplos de cada problema. La segunda fila
+devuelve a cada grupo de estrellas su peso real; es aproximada, porque depende de solo 10 reseñas positivas.
 
 Entre paréntesis, el intervalo del 95 %. La última columna compara dos rondas de etiquetas de la misma persona,
 hechas a ciegas. **Separar los problemas es difícil también para quien etiqueta**, así que el 0,54 se lee frente a

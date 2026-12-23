@@ -50,6 +50,12 @@ def test_review_starts_blank_and_keeps_the_original_labels(paths):
     assert load_labels(paths["GOLD_LABELS_REVIEW_PATH"])["review_id"].tolist() == ["a"]
 
 
+def test_sample_without_translations_shows_only_the_original(paths):
+    sample = pd.read_csv(paths["GOLD_SAMPLE_PATH"]).drop(columns="translation_es")
+    sample.to_csv(paths["GOLD_SAMPLE_PATH"], index=False)
+    assert "**Traducción**" not in [m.value for m in open_tool().markdown]
+
+
 def test_without_review_it_continues_with_the_pending_ones(paths):
     app = open_tool()
     assert app.caption[0].value.startswith("Reseña 2")

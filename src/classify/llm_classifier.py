@@ -50,7 +50,8 @@ def read_jsonl(path: Path) -> pd.DataFrame:
     if not path.exists():
         return pd.DataFrame()
     rows = []
-    for line in path.read_text(encoding="utf-8").splitlines():
+    # Una interrupción puede cortar una letra con tilde: sin `replace` no se podría leer el archivo
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
         try:
             rows.append(json.loads(line))
         except json.JSONDecodeError:

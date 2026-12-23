@@ -5,8 +5,11 @@ reseña. Los únicos textos son una selección pequeña, sin señales de datos p
 dashboard se puede publicar sin los datos originales.
 
 Uso:
-    python -m src.insights.export
+    python -m src.insights.export                # todos
+    python -m src.insights.export cube sellers   # solo esos
 """
+
+import argparse
 
 import pandas as pd
 
@@ -20,7 +23,8 @@ from src.insights.impact import delay_effects, load_delivered
 from src.insights.problems import has_topic, random_sample
 from src.insights.sellers import rank_groups
 
-CUBE_KEYS = ["semana", "estado", "categoria", "entrega"]
+CUBE_KEYS = ["fecha", "semana", "estado", "categoria", "entrega"]
+NO_DELIVERY = "Sin entrega registrada"
 
 
 def describe(reviews: pd.DataFrame) -> pd.DataFrame:
@@ -34,8 +38,13 @@ def describe(reviews: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_cube(reviews: pd.DataFrame) -> pd.DataFrame:
-    """Reseñas, malas reseñas y suma de notas por semana, estado, categoría y entrega."""
+    """Reseñas, malas reseñas y suma de notas por día, estado, categoría y entrega.
+
+    Las alertas usan la semana. Los meses y el filtro de fechas necesitan el día: una semana puede
+    empezar en un mes y terminar en el siguiente.
+    """
     df = describe(reviews).assign(
+        fecha=reviews["review_creation_date"].dt.normalize(),
         malas=reviews["is_negative"].astype(int), nota=reviews["review_score"]
     )
     return df.groupby(CUBE_KEYS, as_index=False).agg(
@@ -48,10 +57,11 @@ def build_sellers(reviews: pd.DataFrame, min_reviews: int = 30) -> pd.DataFrame:
     ranking = rank_groups(reviews, "seller_id", min_reviews)
     groups = reviews.groupby("seller_id")
     on_time = reviews[reviews["delay_group"] == "A tiempo"].groupby("seller_id")["is_negative"]
-    late = reviews["delay_group"].isin(["1-7 días tarde", "Más de 7 días tarde"])
+    delivered = reviews[reviews["delay_group"] != NO_DELIVERY]
+    late = delivered["delay_group"].isin(["1-7 días tarde", "Más de 7 días tarde"])
     ranking["estado"] = groups["seller_state"].first()
     ranking["tasa_a_tiempo"] = on_time.mean()
-    ranking["tasa_tarde"] = late.groupby(reviews["seller_id"]).mean()
+    ranking["tasa_tarde"] = late.groupby(delivered["seller_id"]).mean()
     return ranking[ranking["reseñas"] >= min_reviews].reset_index()
 
 
@@ -102,20 +112,28 @@ def build_effects(delivered: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Prepara los archivos que lee el dashboard.")
+    names = ["cube", "sellers", "effects", "complaints", "examples", "quality"]
+    parser.add_argument("tables", nargs="*", help=f"cuáles preparar (todos si se omite): {', '.join(names)}")
+    chosen = parser.parse_args().tables or names
+    if unknown := set(chosen) - set(names):
+        parser.error(f"no existe: {', '.join(sorted(unknown))}")
+
     reviews = pd.read_parquet(REVIEWS_CLEAN_PATH)
     sample = load_classified()
     gold_ids = set(pd.read_csv(GOLD_SAMPLE_PATH)["review_id"])
     texts = reviews.loc[reviews["has_text"], "text"]
     APP_DATA_DIR.mkdir(parents=True, exist_ok=True)
-    tables = {
-        "cube": build_cube(reviews),
-        "sellers": build_sellers(reviews),
-        "effects": build_effects(load_delivered()),
-        "complaints": build_complaints(sample),
-        "examples": build_examples(sample, texts, gold_ids),
-        "quality": build_quality(),
+    builders = {
+        "cube": lambda: build_cube(reviews),
+        "sellers": lambda: build_sellers(reviews),
+        "effects": lambda: build_effects(load_delivered()),
+        "complaints": lambda: build_complaints(sample),
+        "examples": lambda: build_examples(sample, texts, gold_ids),
+        "quality": build_quality,
     }
-    for name, table in tables.items():
+    for name in chosen:
+        table = builders[name]()
         path = APP_DATA_DIR / f"{name}.parquet"
         table.to_parquet(path, index=False)
         print(f"{name:<8} {len(table):>7,} filas {path.stat().st_size / 1024:>7,.0f} KB")

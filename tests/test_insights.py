@@ -40,6 +40,21 @@ def test_within_seller_recovers_effect_without_knowing_the_confounder(orders):
     assert within_seller(orders, "negative").loc[LATE, "efecto"] == pytest.approx(0.5, abs=0.03)
 
 
+def test_within_seller_discounts_months_that_differ_between_sellers():
+    rng = np.random.default_rng(1)
+    n = 20_000
+    seller = rng.integers(0, 50, n)
+    bad_month = rng.random(n) < np.where(seller < 25, 0.9, 0.1)  # cada vendedor vende en meses distintos
+    late = rng.random(n) < np.where(bad_month, 0.5, 0.1)
+    df = pd.DataFrame({
+        "seller_id": seller.astype(str), "delay_group": np.where(late, LATE, ON_TIME),
+        "month": np.where(bad_month, "2018-03", "2018-06"),
+        "note": 0.2 * late + 2.0 * bad_month + rng.normal(size=n) / 10,
+        "log_price": rng.normal(size=n), "log_freight": rng.normal(size=n),
+    })
+    assert within_seller(df, "note").loc[LATE, "efecto"] == pytest.approx(0.2, abs=0.02)
+
+
 def test_scenario_removes_only_the_affected_share():
     df = pd.DataFrame({"delay_group": [LATE] * 2 + [ON_TIME] * 8, "negative": [1, 1] + [0] * 8})
     effects = pd.DataFrame(

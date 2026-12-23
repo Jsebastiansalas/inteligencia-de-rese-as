@@ -29,6 +29,11 @@ def test_long_numbers_are_masked(number):
     assert mask_personal_data(f"contato {number} obrigado") == "contato [número] obrigado"
 
 
+@pytest.mark.parametrize("text", ["cel11987654321", "cpf12345678909", "zap 11987654321obrigado"])
+def test_long_numbers_attached_to_letters_are_masked(text):
+    assert "[número]" in mask_personal_data(text) and "1" not in mask_personal_data(text)
+
+
 @pytest.mark.parametrize("dates", ["15/08/2018", "15/08/2018 - 20/08/2018", "24-01-2017", "dia 5.8.18 até 20.8.18"])
 def test_dates_are_kept(dates):
     assert mask_personal_data(dates) == dates

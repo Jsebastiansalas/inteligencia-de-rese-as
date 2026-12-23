@@ -88,8 +88,9 @@ elif row["review_id"] in round1.index:
 phase = "Práctica" if row["phase"] == "calibracion" else "Evaluación final"
 st.caption(f"Reseña {pos + 1} · {phase}{status}")
 with st.container(border=True):
-    st.markdown("**Traducción**")
-    st.text(row["translation_es"])
+    if pd.notna(translation := row.get("translation_es")):  # la muestra recién creada no la tiene
+        st.markdown("**Traducción**")
+        st.text(translation)
     st.markdown("**Original**")
     st.text(row["text"])
 

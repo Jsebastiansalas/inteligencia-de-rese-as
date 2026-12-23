@@ -66,10 +66,14 @@ def within_seller(df: pd.DataFrame, outcome: str) -> pd.DataFrame:
     for i, group in enumerate(groups):
         df[f"d{i}"] = (df["delay_group"] == group).astype(float)
         columns.append(f"d{i}")
-    columns += [outcome, "log_price", "log_freight"]
+    months = pd.get_dummies(df["month"], drop_first=True, dtype=float)
+    months.columns = [f"m{i}" for i in range(months.shape[1])]
+    df = df.join(months)
+    controls = ["log_price", "log_freight", *months.columns]
+    columns += [outcome, *controls]
     means = df.groupby("seller_id")[columns].transform("mean")
     df[columns] = df[columns] - means
-    formula = f"{outcome} ~ {' + '.join(columns[: len(groups)])} + log_price + log_freight + C(month)"
+    formula = f"{outcome} ~ {' + '.join(columns[: len(groups)] + controls)}"
     fit = smf.ols(formula, df).fit(
         cov_type="cluster", cov_kwds={"groups": pd.factorize(df["seller_id"])[0]}
     )

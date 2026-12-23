@@ -9,6 +9,7 @@ from app.common import (
     bars,
     facts,
     header,
+    late_share,
     load,
     number,
     panel,
@@ -17,6 +18,7 @@ from app.common import (
     show,
     stars,
     style,
+    worst_streaks,
 )
 
 MIN_REVIEWS = 1000  # los primeros meses tienen muy pocas
@@ -24,7 +26,6 @@ MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", 
 
 cube, sellers, effects = load("cube"), load("sellers"), load("effects")
 total = cube["reseñas"].sum()
-late_share = cube.loc[cube["entrega"].isin(LATE), "reseñas"].sum() / total
 flagged = sellers[sellers["destaca"]]
 
 bad = effects[effects["medida"] == "malas"].set_index("delay_group")
@@ -40,9 +41,9 @@ with panel("hero"):
         f"Son solo el {percent(bad.loc[long_delay, 'cuota'])} de los pedidos entregados, pero es lo "
         "primero que conviene arreglar. Las dos peores rachas se ven en la gráfica.",
     )
-    monthly = rates(cube.assign(mes=cube["semana"].dt.to_period("M").dt.start_time), "mes")
+    monthly = rates(cube.assign(mes=cube["fecha"].dt.to_period("M").dt.start_time), "mes")
     monthly = monthly[monthly["reseñas"] >= MIN_REVIEWS]
-    peaks = monthly["tasa"].nlargest(2)
+    peaks = worst_streaks(monthly["tasa"])
     names = [f"{MONTHS[d.month - 1]} {d.year}" for d in monthly.index]
     fig = go.Figure(go.Scatter(
         x=monthly.index, y=monthly["tasa"], mode="lines", line={"color": TEAL, "width": 3},
@@ -66,7 +67,7 @@ with panel("hero"):
 facts([
     ("Nota media", number(cube["suma_notas"].sum() / total, 2), f"en {number(total)} reseñas"),
     ("Malas reseñas", percent(cube["malas"].sum() / total), "con 1 o 2 estrellas"),
-    ("Pedidos entregados tarde", percent(late_share), "después de la fecha prometida"),
+    ("Pedidos entregados tarde", percent(late_share(cube)), "de los que llegaron"),
     ("Vendedores por revisar", number(len(flagged)), f"de {number(sellers['seller_id'].nunique())} con 30 reseñas o más"),
 ], score=cube["suma_notas"].sum() / total)
 

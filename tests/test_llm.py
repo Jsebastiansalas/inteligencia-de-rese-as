@@ -107,6 +107,12 @@ def test_interrupted_line_is_requested_again(reviews, tmp_path):
     assert sorted(out["review_id"]) == list(reviews["review_id"])
 
 
+def test_line_cut_in_the_middle_of_an_accent_does_not_block_the_rest(tmp_path):
+    path = tmp_path / "r.jsonl"
+    path.write_bytes('{"review_id": "a"}\n{"review_id": "b", "summary_es": "devolució'.encode()[:-1])
+    assert lc.read_jsonl(path)["review_id"].tolist() == ["a"]
+
+
 def test_temporary_errors_are_retried_then_raised(reviews, tmp_path):
     assert len(run(reviews, FakeClient(fail_first=2), tmp_path / "a.jsonl")) == 5
     with pytest.raises(RetryableError):
