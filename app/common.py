@@ -28,8 +28,14 @@ DELIVERY_ORDER = [ON_TIME, *LATE, NO_DELIVERY]
 
 
 @st.cache_data
+def _read(path: Path, modified: int) -> pd.DataFrame:
+    return pd.read_parquet(path)
+
+
 def load(name: str) -> pd.DataFrame:
-    return pd.read_parquet(APP_DATA_DIR / f"{name}.parquet")
+    """Lee los datos una vez y los vuelve a leer si el archivo cambia, sin reiniciar la web."""
+    path = APP_DATA_DIR / f"{name}.parquet"
+    return _read(path, path.stat().st_mtime_ns)
 
 
 def number(value: float, decimals: int = 0) -> str:

@@ -1,3 +1,4 @@
+import os
 import re
 from pathlib import Path
 
@@ -157,3 +158,14 @@ def test_explorer_changes_page_and_escapes_customer_text(monkeypatch):
     assert not app.exception and "página 2 de" in app.caption[1].value
     cards = next(h.proto.body for h in app.get("html") if "review" in h.proto.body and "<article" in h.proto.body)
     assert "&lt;script&gt;" in cards and "<script" not in cards
+
+
+def test_load_notices_when_the_file_changes(tmp_path, monkeypatch):
+    monkeypatch.setattr(common, "APP_DATA_DIR", tmp_path)
+    path = tmp_path / "cube.parquet"
+    pd.DataFrame({"n": [1]}).to_parquet(path)
+    assert common.load("cube")["n"].tolist() == [1]
+    before = path.stat().st_mtime_ns
+    pd.DataFrame({"n": [2]}).to_parquet(path)
+    os.utime(path, ns=(before + 10**9, before + 10**9))  # sin depender de la precisión del reloj del disco
+    assert common.load("cube")["n"].tolist() == [2]
